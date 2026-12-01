@@ -8,10 +8,21 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 
 ## 2. Stack & Architecture (Fixed)
 
-- **Backend:** Symfony 7.4, PHP 8.2+ (8.3 recommended), Doctrine ORM + Migrations, MySQL 8.
-- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + Tailwind/Bootstrap.
-- **Runtime:** Docker Compose (`compose.yaml` with `app` / FrankenPHP or PHP-FPM+Nginx, `db` MySQL 8). Host has no local PHP/Composer; **all PHP/Symfony/test commands run inside containers** (standard Docker Compose, not DinD).
+- **Backend:** Symfony 7.4, PHP 8.4 (Alpine `php84`), Doctrine ORM + Migrations, MySQL 8.4 (utf8mb4). App served by PHP's built-in server on `http://localhost:8000`; `db` is not published on the host.
+- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step).
+- **Runtime:** Docker Compose (`compose.yaml` with `app` PHP 8.4 Alpine + `db` MySQL). Host has no PHP/Composer; **all PHP/Symfony/test commands run inside containers** (`docker compose exec app …`). Compose v2 required: `sudo apt install docker-compose` (or the CLI plugin binary in `~/.docker/cli-plugins/`).
 - **Domain Layers:** Keep business rules (loan quotas, FIFO reservations, renewal blocking, late penalties, damaged/lost handling, inter-site transfers) in dedicated Symfony Services (`src/Service/`), **not** inside controllers or Twig templates.
+
+### 2.1 Domain invariants (locked — see `docs/DECISIONS.md`)
+
+- Catalogue à trois niveaux : **Work → Edition → Copy**; availability is per Copy per Site, never a flag on Work/Edition.
+- Reservations target the **Work**; FIFO by `requestedAt, id` with a computed rank (no stored position); hold = **3 days**, lazily expired.
+- Reservations are **network-wide**; `Reservation.pickupSite` is required, `Member.homeSite` is informational only.
+- Penalties are **suspension-based** (`suspensionDays`); money is recorded but no payment flow.
+- Quotas live **only** on `SubscriptionPlan`; `Member` carries its current subscription (no history table).
+- **Open Library only proposes**: catalogue wins, ISBN-13 is the sole match key, no auto-overwrite.
+- Fixtures target **~300 works / ~700 copies** (the spec asks for "quelques centaines", not 8 000).
+- No raw `CHECK` constraints or generated columns: `doctrine:schema:validate` must stay green.
 
 ## 3. Cumulative Roadmap (Ship Clean Levels First)
 
@@ -30,13 +41,16 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 - `.env.example` (no secrets), `INSTALL.md` (Level 5), `compose.yaml`, `Dockerfile`
 - **External deliverables (candidate prepares before submission):** 1-page PDF concept note + sanitized AI traces ZIP (`LISEZMOI.md` + exported sessions/configs).
 
-## 5. Commands (Verify & Update When Scaffolded)
+## 5. Commands
 
-- Start stack: `docker compose up -d --build` (or `docker-compose up -d --build` if Compose v2 standalone binary)
+- First run: `sudo apt install docker-compose` then `docker compose version` (host has no Compose by default).
+- Start stack: `docker compose up -d --build`; logs: `docker compose logs -f app`; shell: `docker compose exec app sh`.
 - Symfony console: `docker compose exec app php bin/console <cmd>`
 - Migrations & fixtures: `docker compose exec app php bin/console doctrine:migrations:migrate -n` & `doctrine:fixtures:load -n`
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
 - Run tests: `docker compose exec app php bin/phpunit`
+- Composer: `docker compose exec app composer require <pkg>`
+- Fresh-install check (Level 5): `docker compose down -v && docker compose up -d --build`
 - Export AI trace (sanitized): `opencode session export <session-id> --sanitize`
 
 ## 6. AI Workflow & Context Rules (from YounesJY/AI-Workflow)

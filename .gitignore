@@ -9,12 +9,18 @@
 /var/
 /vendor/
 /.phpunit.result.cache
+/.phpunit.cache/
 /phpunit.xml
 /config/secrets/prod/prod.decrypt.private.php
 
-# Node / Asset builds if added
+# AssetMapper / Node artifacts
 /node_modules/
 /public/build/
+/public/assets/
+/assets/vendor/.cache/
+
+# Docker local overrides
+/docker-compose.override.yml
 
 # OS / Editor / AI temporary exports
 .DS_Store

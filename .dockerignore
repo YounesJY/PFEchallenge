@@ -1,0 +1,16 @@
+.git
+.gitignore
+.dockerignore
+vendor/
+var/
+node_modules/
+public/assets/
+assets/vendor/.cache/
+docs/
+tests/
+compose.yaml
+compose.override.yaml
+.env.local
+.env.*.local
+*.log
+*.zip

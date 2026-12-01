@@ -1,0 +1,161 @@
+# Journal des décisions
+
+> Journal daté des choix de conception et des hypothèses. Chaque entrée suit le même format : **contexte → décision → alternatives écartées → conséquences**. Les réponses aux cinq « Questions à trancher » du sujet occupent la section 7.
+
+## 1. Mode d'emploi
+
+- Une décision = une entrée datée, jamais réécrite. Si un choix change, une nouvelle entrée le remplace et référence l'ancienne.
+- Une hypothèse prise faute de réponse du client est marquée **[hypothèse]**.
+- Les décisions reportées sont listées en section 9 pour ne pas les oublier.
+
+## 2. 2026-12-01 — Sujet, stack et environnement
+
+**Contexte.** Quatre sujets proposés, un seul à traiter, échéance au 2026-12-02 22h00. Stack imposée : Symfony 7.4, MySQL 8, Doctrine ORM/migrations.
+
+**Décision.** Sujet 4 (réseau de médiathèques) : domaine riche en règles vérifiables (quotas, file d'attente, pénalités, circulation), ce qui maximise les points des niveaux 1 à 3. Runtime : Docker Compose, un conteneur **PHP 8.4 sur Alpine** (serveur intégré `php -S`, routeur dédié aux assets) et un conteneur **MySQL 8.4**, application sur `http://localhost:8000`. Front : Twig + Symfony UX (Stimulus/Turbo) + AssetMapper + Bootstrap 5.3 vendorisé (aucun build Node).
+
+**Alternatives écartées.** FrankenPHP (image de base ~500 Mo : impossible à télécharger sur le lien de développement, plafonné à ~40 Ko/s ; remplacé par Alpine, image de base déjà disponible et paquets PHP de ~35 Mo) ; PHP-FPM + Nginx (deux processus à superviser pour le même résultat) ; Tailwind (joli, mais un watcher de plus et un build à maintenir en une journée) ; React/Vue (hors sujet : le front est libre et Twig suffit au back-office).
+
+**Conséquences.** Toutes les commandes PHP passent par `docker compose exec app`. La base n'est pas publiée sur l'hôte : `docker compose exec db mysql …` pour inspecter. Compose v2 doit être installé sur l'hôte (`apt install docker-compose` ou binaire dans `~/.docker/cli-plugins/`).
+
+## 3. 2026-12-01 — Catalogue à trois niveaux (Work / Edition / Copy)
+
+**Contexte.** Le sujet demande explicitement « œuvres, éditions, et exemplaires répartis entre les deux sites ».
+
+**Décision.** Trois entités distinctes. `Edition.work` obligatoire. `Copy.edition` obligatoire. La disponibilité n'existe qu'au niveau `Copy` ; les réservations et les statistiques s'appuient sur `Work`.
+
+**Alternatives écartées.** Un seul `Book` avec `isbn` (ne distingue pas les tirages, casse les stats et les réservations) ; disponibilité portée par `Work` (faux dès que deux sites possèdent le même titre).
+
+**Conséquences.** Le back-office édite l'œuvre puis ses éditions puis ses exemplaires : trois écrans, mais un modèle qui répond à toutes les questions du sujet.
+
+## 4. 2026-12-01 — La réservation cible l'œuvre
+
+**Contexte.** Une file d'attente peut viser l'œuvre, l'édition ou l'exemplaire.
+
+**Décision.** `Reservation.work` obligatoire, `preferredEdition` facultatif (indice), `copy` renseigné seulement quand la réservation passe `READY`.
+
+**Alternatives écartées.** Réservation d'exemplaire : file morte dès que l'exemplaire est réformé ; réservation d'édition : un adhérent attend un tirage épuisé alors qu'un autre exemplaire du même titre dort en rayon.
+
+**Conséquences.** Le service FIFO ignore les éditions ; il cherche un `Copy` disponible de n'importe quelle édition de l'œuvre, de préférence sur le site de retrait.
+
+## 5. 2026-12-01 — Pas de `CHECK`, pas de colonne générée
+
+**Contexte.** Certains invariants (« un exemplaire prêté n'est pas disponible », « pas deux prêts actifs sur le même exemplaire ») tentent une contrainte SQL.
+
+**Décision.** Aucune contrainte `CHECK`, aucune colonne générée, aucun index partiel. Les invariants sont tenus par les services, dans des transactions, et couverts par des tests. Seules les contraintes `UNIQUE`, `NOT NULL` et les clés étrangères sont en base.
+
+**Alternatives écartées.** `CHECK` et index uniques partiels : MySQL 8 ne connaît pas les index partiels, et les colonnes générées apparaissent comme une dérive dans `doctrine:schema:validate`, exigé par la feuille de route.
+
+**Conséquences.** Le niveau 2 doit verrouiller la ligne (`SELECT … FOR UPDATE`) au moment du prêt/retour, et un test d'intégration doit prouver le non-double-prêt.
+
+## 6. 2026-12-01 — États stockés vs états dérivés
+
+**Contexte.** « En retard », « pénalité active », « réservation expirée » peuvent être des colonnes ou des calculs.
+
+**Décision.** Stockés : les états qui changent sur action humaine (`Loan.status`, `Copy.status`, `Reservation.status`). Dérivés : le retard (`ACTIVE && dueAt < now`), le blocage (`Penalty ACTIVE et endsAt futur`), l'expiration d'une mise de côté (`holdsUntil < now`). Une commande `app:reservations:expire-holds` matérialise les expirations, sans dépendre d'un cron.
+
+**Alternatives écartées.** `LoanStatus.OVERDUE` stocké : deux vérités à synchroniser et un planificateur à faire tourner sur une machine fraîchement installée.
+
+**Conséquences.** Aucune tâche planifiée n'est nécessaire au niveau 5 ; les écrans calculent le retard à l'affichage.
+
+## 7. Réponses aux cinq « Questions à trancher »
+
+### Q1 — Deux éditions d'un même roman sont-elles la même œuvre ?
+
+**Décision.** **Oui.** L'œuvre est le contenu intellectuel ; l'édition est une publication identifiée par son ISBN ; l'exemplaire est l'objet physique.
+
+**Justification.** Le sujet lui-même distingue les trois niveaux, et les règles des niveaux 2 et 3 (réservations, taux de rotation, top emprunts) ne sont cohérentes qu'au niveau de l'œuvre. Sans cela, deux tirages du même roman créeraient deux files d'attente et fausseraient les statistiques.
+
+**Encodage.** `Edition.work` `NOT NULL` ; `Edition.isbn13` `UNIQUE` ; `Reservation.work` ; statistiques agrégées via `Loan → Copy → Edition → Work`.
+
+**Risque.** Nul : répondre non contredirait l'énoncé.
+
+### Q2 — Un adhérent peut-il réserver un document disponible uniquement dans l'autre site ?
+
+**Décision.** **Oui, à l'échelle du réseau.** `Member.homeSite` est informatif ; `Reservation.pickupSite` est obligatoire et engage l'adhérent. Par défaut, l'adhérent est informé du site de retrait ; aucun transfert automatique n'est créé au niveau 1/2. Un transfert automatique (raison `RESERVATION_HOLD`) reste une extension prévue.
+
+**Justification.** Le réseau n'a de sens que si les collections circulent (« faire circuler les exemplaires d'un site à l'autre »). Interdire la réservation hors site rendrait cette exigence décorative et créerait deux catalogues de fait.
+
+**Encodage.** Aucun filtre de site dans la recherche d'exemplaire pour une réservation ; `pickupSite` requis ; `TransferReason.RESERVATION_HOLD` disponible.
+
+**Risque.** Faible. Le seul coût est l'attente d'un transfert manuel, assumé et affiché.
+
+### Q3 — Combien de temps un document réservé reste-t-il mis de côté une fois revenu ?
+
+**Décision.** **3 jours (72 h)** à compter de la mise de côté. Ensuite la réservation passe `EXPIRED` et l'exemplaire est proposé au réservataire suivant, sinon remis en rayon.
+
+**Justification.** Trois jours couvrent un week-end sans immobiliser un exemplaire une semaine ; c'est un délai courant en bibliothèque de quartier. La valeur est **globale** (paramètre `mediatheque.reservation.hold_days`), pas par formule : une seule réponse claire pour le correcteur, extensible en une colonne si besoin.
+
+**Encodage.** `Reservation.holdsUntil = readyAt + 3j`, indexé ; vérification paresseuse à chaque lecture ; commande `app:reservations:expire-holds` ; rappel prévu à +24 h (`notifiedAt`).
+
+**Risque.** Faible. Un délai par formule serait plus fin mais n'apporte aucun point supplémentaire.
+
+### Q4 — Comment représenter les auteurs multiples, les traducteurs, les illustrateurs ?
+
+**Décision.** **Deux tables de jointure avec rôle et position** : `WorkContribution` (auteur, co-auteur, scénariste, dessinateur, réalisateur) et `EditionContribution` (traducteur, illustrateur, préfacier, postfacier, narrateur, éditeur scientifique). Unicité `(portée, contributeur, rôle)`, `position` pour l'ordre d'affichage.
+
+**Justification.** Les rôles ne vivent pas au même niveau : un traducteur ou un illustrateur concerne une édition, l'auteur concerne l'œuvre. Un champ texte unique perdrait l'ordre, les rôles, et ne pourrait pas absorber les tableaux renvoyés par Open Library.
+
+**Encodage.** `Contributor` + `WorkContribution` + `EditionContribution` (deux FK réelles, pas de relation polymorphe ni de `CHECK`).
+
+**Risque.** Faible. Coût : deux formulaires de plus dans le back-office.
+
+### Q5 — Que faire quand Open Library renvoie des données incomplètes ou différentes du catalogue ?
+
+**Décision.** **Le catalogue fait foi ; Open Library propose.**
+
+1. L'ISBN-13 est la seule clé de correspondance.
+2. ISBN déjà présent : affichage des différences, **aucun écrasement**, création impossible.
+3. Champs manquants : import de ce qui existe, `metadataSource = OPEN_LIBRARY_PARTIAL`, `needsReview = true`, payload brut conservé dans `rawOpenLibraryPayload`.
+4. Divergence (titre, éditeur, année) : écran de conflit, le bibliothécaire choisit ; journalisation `ImportLog.status = CONFLICT`.
+5. Aucune correspondance ou panne : formulaire manuel prérempli avec l'ISBN scanné ; `ImportLog.status = NOT_FOUND | ERROR`.
+
+**Justification.** Une synchronisation automatique détruirait des corrections locales (cotes, éditions corrigées, œuvres fusionnées) sans possibilité d'annulation. Le sujet demande de « créer une fiche » à partir d'un ISBN, pas de répliquer Open Library.
+
+**Encodage.** `Edition.isbn13 UNIQUE`, `Edition.metadataSource`, `Edition.needsReview`, `Edition.rawOpenLibraryPayload`, `ImportLog`.
+
+**Risque.** Faible. Le prix à payer est un écran de validation en niveau 4, qui est aussi la démonstration attendue.
+
+## 8. Hypothèses implicites [hypothèse]
+
+| Sujet | Valeur retenue | Pourquoi |
+|---|---|---|
+| Codes des sites | `MED-CENTRE`, `MED-NORD` | Deux quartiers, aucune donnée client |
+| Durée de prêt par défaut | 21 jours (adulte), 14 jours (jeunesse), 30 jours (premium) | Valeurs réalistes, ajustables par formule |
+| Prolongations | 1 par prêt, même durée que le prêt | Le sujet impose le blocage si file d'attente, pas le nombre |
+| Réservations simultanées | 3 | Cohérent avec 3 prêts simultanés |
+| Pénalité de retard | 1 jour de suspension par jour de retard, plafond 30 jours | Alternative simple et vérifiable à l'amende |
+| Exemplaire abîmé | suspension de 7 jours + montant informatif | Le sujet demande « gérer » les exemplaires abîmés |
+| Exemplaire perdu | suspension de 30 jours + montant informatif | Idem |
+| Jours de mise de côté | 3 (Q3) | Voir Q3 |
+| Langue des données de démonstration | Français, titres et éditeurs réels | Démonstration crédible en français |
+
+## 9. Décisions reportées
+
+- **Niveau 3** — authentification, rôles et voters ; l'entité `User` est créée dès la migration initiale pour éviter une migration destructrice plus tard.
+- **Niveau 3** — notifications e-mail réelles (le champ `notifiedAt` enregistre l'intention).
+- **Niveau 4** — client Open Library, import unitaire et par lot, écran de conflit, `ImportLog`.
+- **Niveau 2 (extension)** — transfert automatique lors d'une réservation hors site.
+- **Niveau 5** — `INSTALL.md`, migrations et fixtures au démarrage, vérification sur clone propre.
+
+## 10. 2026-12-01 — Environnement de développement
+
+**Contexte.** L'hôte dispose de Docker mais ni Compose, ni PHP, ni Composer.
+
+**Décision.** Compose v2 fourni par le paquet `docker-compose` (ou le binaire officiel dans `~/.docker/cli-plugins/`). Le squelette Symfony 7.4 est généré **dans un conteneur** (`composer:2`) vers un répertoire temporaire puis copié dans le dépôt, celui-ci étant déjà non vide (documentation, agents). Le `Dockerfile` copie Composer depuis l'image officielle : un seul outil à maintenir.
+
+**Alternatives écartées.** Installer PHP/Composer sur l'hôte (contraire à l'exigence « tout en Docker ») ; `composer create-project` directement dans le dépôt (refusé, répertoire non vide).
+
+**Conséquences.** Le montage `.:/app` rend le code hôte visible dans le conteneur ; `vendor/` est produit dans le conteneur et ignoré par Git.
+
+## 11. 2026-12-01 — Pivot du serveur applicatif (contrainte réseau)
+
+**Contexte.** Le lien de développement plafonne à ~40 Ko/s (mesuré sur Docker Hub, l'archive Ubuntu, Packagist et un CDN Cloudflare). L'image FrankenPHP (~500 Mo) et l'image MySQL (~230 Mo) demandaient plusieurs heures de téléchargement, et la première tentative de build a été interrompue après 20 minutes.
+
+**Décision.** Le conteneur applicatif part de **`alpine:3.24`** (image déjà présente, paquets PHP 8.4 ~35 Mo) et sert l'application avec le **serveur intégré de PHP** (`php -S 0.0.0.0:8000`) et un routeur minimal qui laisse passer les fichiers réels (`assets/`, `bundles/`). MySQL 8.4 restant l'image officielle, elle est tirée en arrière-plan.
+
+**Alternatives écartées.** FrankenPHP (téléchargement irréaliste ici) ; PHP-FPM + Nginx (deux processus à superviser, pour un gain nul sur le rendu attendu) ; installer PHP sur l'hôte (contraire à l'exigence Docker).
+
+**Conséquences.** Le serveur intégré est mono-processus : suffisant pour une démonstration et pour les tests, insuffisant pour de la charge réelle. C'est écrit dans `INSTALL.md` et `README.md`. Le passage à Nginx + PHP-FPM ou à FrankenPHP reste une modification de deux fichiers (`Dockerfile`, `docker/entrypoint.sh`) si le déploiement visé l'exige.
+
+**À vérifier avant l'envoi.** `docker compose up -d --build` sur une machine au réseau normal : l'image MySQL officielle se tire sans difficulté, et le build ne dépend que du dépôt Alpine.

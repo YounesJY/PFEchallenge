@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Réseau de médiathèques{% endblock %}</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+        {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            <script src="{{ asset('vendor/bootstrap.bundle.min.js') }}" defer></script>
+        {% endblock %}
+    </head>
+    <body class="bg-body-tertiary">
+        <nav class="navbar navbar-expand-lg bg-dark border-bottom border-body" data-bs-theme="dark">
+            <div class="container">
+                <a class="navbar-brand" href="{{ path('app_home') }}">📚 Médiathèques</a>
+                <span class="navbar-text small">Réseau de deux médiathèques de quartier</span>
+            </div>
+        </nav>
+
+        <main class="container py-4">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="container py-4 text-body-secondary small border-top mt-5">
+            PFE Challenge 2026 — Sujet 4 — Symfony 7.4 · MySQL 8 · Docker Compose
+        </footer>
+    </body>
+</html>

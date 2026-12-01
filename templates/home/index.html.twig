@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réseau de médiathèques — accueil{% endblock %}
+
+{% block body %}
+    <div class="p-5 mb-4 bg-white rounded-3 shadow-sm border">
+        <h1 class="display-6 fw-semibold">Réseau de médiathèques</h1>
+        <p class="lead mb-3">
+            Gestion du catalogue, des adhérents, des prêts, des réservations et de la circulation
+            des exemplaires entre deux médiathèques de quartier.
+        </p>
+        <p class="text-body-secondary mb-0">
+            Symfony {{ constant('Symfony\\Component\\HttpKernel\\Kernel::VERSION') }} ·
+            PHP {{ constant('PHP_VERSION') }} · MySQL 8 · Docker Compose
+        </p>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Niveaux du challenge</h2>
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>1 — Modéliser</span><span class="badge text-bg-primary">en cours</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>2 — Règles métier</span><span class="badge text-bg-secondary">à venir</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>3 — Produit</span><span class="badge text-bg-secondary">à venir</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>4 — Open Library</span><span class="badge text-bg-secondary">à venir</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>5 — Livraison</span><span class="badge text-bg-secondary">à venir</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Documentation</h2>
+                    <p class="small text-body-secondary mb-2">
+                        Les choix de conception sont versionnés avec le code.
+                    </p>
+                    <ul class="small mb-0">
+                        <li><code>docs/MODELE.md</code> — modèle de données et justification</li>
+                        <li><code>docs/DECISIONS.md</code> — journal et questions tranchées</li>
+                        <li><code>AGENTS.md</code> — méthode de travail</li>
+                        <li><code>README.md</code> — démarrage rapide</li>
+                    </ul>
+                    <a class="btn btn-sm btn-outline-primary mt-3" href="{{ path('app_health') }}">État du service</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
