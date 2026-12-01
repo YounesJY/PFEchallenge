@@ -1,0 +1,22 @@
+# Challenge archive (already extracted to docs/enonce/)
+/enonce-pfe-challenge.zip
+
+# Symfony & Composer defaults
+/.env.local
+/.env.local.php
+/.env.*.local
+/public/bundles/
+/var/
+/vendor/
+/.phpunit.result.cache
+/phpunit.xml
+/config/secrets/prod/prod.decrypt.private.php
+
+# Node / Asset builds if added
+/node_modules/
+/public/build/
+
+# OS / Editor / AI temporary exports
+.DS_Store
+*.log
+*.zip
