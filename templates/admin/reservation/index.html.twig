@@ -1,0 +1,67 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Réservations{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Réservations</h1>
+            <p class="text-body-secondary small mb-0">
+                Réservations réseau, au niveau de l’œuvre. Le rang FIFO est calculé, jamais stocké.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Œuvre</th>
+                        <th>Adhérent</th>
+                        <th>Retrait</th>
+                        <th>Demandée le</th>
+                        <th>Mise de côté jusqu’au</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>
+                            {% if item.work %}
+                                <a href="{{ path('app_work_show', {'id': item.work.id}) }}">{{ item.work.title }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if item.member %}
+                                <a href="{{ path('app_member_show', {'id': item.member.id}) }}">{{ item.member.fullName }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ item.pickupSite ? item.pickupSite.name : '—' }}</td>
+                        <td>{{ item.requestedAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ item.holdsUntil ? item.holdsUntil|date('d/m/Y H:i') : '—' }}</td>
+                        <td>
+                            {% set tone = {
+                                'PENDING': 'text-bg-warning',
+                                'READY': 'text-bg-info',
+                                'FULFILLED': 'text-bg-success',
+                                'CANCELLED': 'text-bg-secondary',
+                                'EXPIRED': 'text-bg-dark',
+                            } %}
+                            <span class="badge {{ tone[item.status.value] ?? 'text-bg-secondary' }}">{{ item.status.label }}</span>
+                            {% if item.copy %}
+                                <span class="small text-body-secondary d-block">Exemplaire {{ item.copy.inventoryCode }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-body-secondary py-4">Aucune réservation.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{ include('admin/_pagination.html.twig') }}
+{% endblock %}

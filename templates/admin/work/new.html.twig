@@ -1,0 +1,16 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau — Œuvre{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Nouveau : œuvre</h1>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_work_index') }}">Retour à la liste</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ include('admin/work/_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

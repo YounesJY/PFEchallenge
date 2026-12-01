@@ -1,0 +1,61 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Transferts{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Transferts inter-sites</h1>
+            <p class="text-body-secondary small mb-0">
+                Circulation des exemplaires entre les deux médiathèques du réseau.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cote</th>
+                        <th>De</th>
+                        <th>Vers</th>
+                        <th>Motif</th>
+                        <th>Demandé le</th>
+                        <th>Reçu le</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>
+                            {% if item.copy %}
+                                <a href="{{ path('app_copy_show', {'id': item.copy.id}) }}">{{ item.copy.inventoryCode }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ item.fromSite ? item.fromSite.name : '—' }}</td>
+                        <td>{{ item.toSite ? item.toSite.name : '—' }}</td>
+                        <td>{{ item.reason.label }}</td>
+                        <td>{{ item.requestedAt|date('d/m/Y') }}</td>
+                        <td>{{ item.receivedAt ? item.receivedAt|date('d/m/Y') : '—' }}</td>
+                        <td>
+                            {% set tone = {
+                                'REQUESTED': 'text-bg-secondary',
+                                'IN_TRANSIT': 'text-bg-warning',
+                                'RECEIVED': 'text-bg-success',
+                                'CANCELLED': 'text-bg-dark',
+                            } %}
+                            <span class="badge {{ tone[item.status.value] ?? 'text-bg-secondary' }}">{{ item.status.label }}</span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Aucun transfert.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{ include('admin/_pagination.html.twig') }}
+{% endblock %}

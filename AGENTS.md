@@ -48,7 +48,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 - Symfony console: `docker compose exec app php bin/console <cmd>`
 - Migrations & fixtures: `docker compose exec app php bin/console doctrine:migrations:migrate -n` & `doctrine:fixtures:load -n`
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
-- Run tests: `docker compose exec app php bin/phpunit`
+- Run tests: `docker compose exec app php bin/phpunit` (suites `tests/Unit` and `tests/Integration` need no database; `tests/Functional` uses `mediatheque_test`).
 - Composer: `docker compose exec app composer require <pkg>`
 - Fresh-install check (Level 5): `docker compose down -v && docker compose up -d --build`
 - Export AI trace (sanitized): `opencode session export <session-id> --sanitize`
@@ -69,10 +69,11 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 
 - **Git history is graded (15 pts):** Commit frequently with clear messages. **NEVER** `git rebase`, `git commit --amend`, squash, or `git push --force` on `main`. Signal AI-assisted commits (e.g., `Co-authored-by:` or commit body note).
 - **Never commit secrets:** Keep `.env.local` and API tokens out of Git and AI trace exports.
-- **Never invent schema or API behavior:** Read the actual entity/migration/Open Library response first.
+- **Never invent schema or API behavior:** Read the actual entity/migration/Open Library response first. The initial migration was generated from the mapping with `doctrine:schema:create --dump-sql` (see `docs/DECISIONS.md` §12) because MySQL was unavailable; it must be confirmed with `doctrine:migrations:diff` (expect "no changes") as soon as the database runs.
 - **Do not write code before Level 1 modeling decisions are recorded** in `docs/MODELE.md` and `docs/DECISIONS.md`.
 
 ## IMPORTANT NOTES
 
-- Project initialized on 2026-12-01; Symfony 7.4 skeleton and Docker stack not yet scaffolded (next slice: Session 1).
+- Status: Session 2 done — Level 1 code complete (17 entities, 16 enums, initial migration, 3 fixture sets, back-office CRUD under `/admin`, unit + in-memory integration tests). **Pending:** end-to-end MySQL verification (`migrations:migrate`, `fixtures:load`, `schema:validate` in sync) blocked by the `mysql:8.4` image not downloading. Next slice: Session 3 = Level 2 business rules in `src/Service/`.
+- Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The development uplink is ~40 KB/s: avoid pulling large images or rebuilding without cache.
 - Keep this file accurate and under 150 lines as `compose.yaml` and scripts solidify.

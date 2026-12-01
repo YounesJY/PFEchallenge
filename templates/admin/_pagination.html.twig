@@ -1,0 +1,17 @@
+{% if pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pagination">
+        <p class="small text-body-secondary mb-0">
+            Page {{ page }} sur {{ pages }} — {{ total }} enregistrements ({{ perPage }} par page)
+        </p>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {{ page <= 1 ? 'disabled' }}">
+                <a class="page-link" href="{{ path(app.request.attributes.get('_route'), app.request.query.all|merge({'page': page - 1})) }}">Précédent</a>
+            </li>
+            <li class="page-item {{ page >= pages ? 'disabled' }}">
+                <a class="page-link" href="{{ path(app.request.attributes.get('_route'), app.request.query.all|merge({'page': page + 1})) }}">Suivant</a>
+            </li>
+        </ul>
+    </nav>
+{% else %}
+    <p class="small text-body-secondary mt-3">{{ total }} enregistrement{{ total > 1 ? 's' }}</p>
+{% endif %}

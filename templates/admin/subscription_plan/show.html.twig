@@ -1,0 +1,49 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Formule : {{ item }}{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-body-secondary small mb-0">Formules</p>
+            <h1 class="h3 mb-0">{{ item }}</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_subscription_plan_index') }}">Retour à la liste</a>
+            <a class="btn btn-primary btn-sm" href="{{ path('app_subscription_plan_edit', {'id': item.id}) }}">Modifier</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Code</dt>
+                <dd class="col-sm-8">{{ item.code }}</dd>
+                <dt class="col-sm-4">Libellé</dt>
+                <dd class="col-sm-8">{{ item.name }}</dd>
+                <dt class="col-sm-4">Description</dt>
+                <dd class="col-sm-8">{{ item.description ?? '—' }}</dd>
+                <dt class="col-sm-4">Prêts simultanés</dt>
+                <dd class="col-sm-8">{{ item.maxConcurrentLoans }}</dd>
+                <dt class="col-sm-4">Durée du prêt</dt>
+                <dd class="col-sm-8">{{ item.loanDurationDays ~ " jours" }}</dd>
+                <dt class="col-sm-4">Prolongations</dt>
+                <dd class="col-sm-8">{{ item.maxRenewals }}</dd>
+                <dt class="col-sm-4">Durée d’une prolongation</dt>
+                <dd class="col-sm-8">{{ item.renewalDurationDays ~ " jours" }}</dd>
+                <dt class="col-sm-4">Réservations simultanées</dt>
+                <dd class="col-sm-8">{{ item.maxConcurrentReservations }}</dd>
+                <dt class="col-sm-4">Cotisation annuelle</dt>
+                <dd class="col-sm-8">{{ item.annualFee ~ " €" }}</dd>
+                <dt class="col-sm-4">Active</dt>
+                <dd class="col-sm-8">{{ (item.isActive ? '<span class="badge text-bg-success">Oui</span>' : '<span class="badge text-bg-secondary">Non</span>')|raw }}</dd>
+                <dt class="col-sm-4">Adhérents</dt>
+                <dd class="col-sm-8">{{ item.members|length }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        {{ include('admin/_delete_form.html.twig', {'item': item, 'delete_route': 'app_subscription_plan_delete'}) }}
+    </div>
+{% endblock %}

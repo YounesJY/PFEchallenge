@@ -1,0 +1,51 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Œuvre : {{ item }}{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-body-secondary small mb-0">Œuvres</p>
+            <h1 class="h3 mb-0">{{ item }}</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_work_index') }}">Retour à la liste</a>
+            <a class="btn btn-primary btn-sm" href="{{ path('app_work_edit', {'id': item.id}) }}">Modifier</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Titre</dt>
+                <dd class="col-sm-8">{{ item.title }}</dd>
+                <dt class="col-sm-4">Sous-titre</dt>
+                <dd class="col-sm-8">{{ item.subtitle ?? '—' }}</dd>
+                <dt class="col-sm-4">Type de document</dt>
+                <dd class="col-sm-8">{{ item.mediaType.label }}</dd>
+                <dt class="col-sm-4">Catégorie</dt>
+                <dd class="col-sm-8">{{ item.category ? item.category.name : "—" }}</dd>
+                <dt class="col-sm-4">Année de première publication</dt>
+                <dd class="col-sm-8">{{ item.firstPublicationYear ?? '—' }}</dd>
+                <dt class="col-sm-4">Langue d’origine</dt>
+                <dd class="col-sm-8">{{ item.originalLanguage ?? '—' }}</dd>
+                <dt class="col-sm-4">Slug</dt>
+                <dd class="col-sm-8">{{ item.slug }}</dd>
+                <dt class="col-sm-4">Clé Open Library</dt>
+                <dd class="col-sm-8">{{ item.openLibraryWorkKey ?? '—' }}</dd>
+                <dt class="col-sm-4">Couverture</dt>
+                <dd class="col-sm-8">{% if item.coverUrl %}<a href="{{ item.coverUrl }}" target="_blank" rel="noopener">Voir l’image</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-4">Résumé</dt>
+                <dd class="col-sm-8">{{ item.description ?? '—' }}</dd>
+                <dt class="col-sm-4">Éditions</dt>
+                <dd class="col-sm-8">{{ item.editions|length }}</dd>
+                <dt class="col-sm-4">Réservations</dt>
+                <dd class="col-sm-8">{{ item.reservations|length }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        {{ include('admin/_delete_form.html.twig', {'item': item, 'delete_route': 'app_work_delete'}) }}
+    </div>
+{% endblock %}

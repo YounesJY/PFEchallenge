@@ -28,10 +28,34 @@ if [ -f bin/console ]; then
     if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
         wait_for_db && php bin/console doctrine:migrations:migrate -n --no-interaction \
             || echo "[entrypoint] migrations skipped (see logs above)" >&2
+
+        # Base dédiée aux tests fonctionnels (docs/INSTALL.md).
+        php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction >/dev/null 2>&1 || true
+        php bin/console doctrine:migrations:migrate -n --env=test --no-interaction \
+            || echo "[entrypoint] test database migration skipped" >&2
     fi
     if [ "${LOAD_FIXTURES:-0}" = "1" ]; then
-        wait_for_db && php bin/console doctrine:fixtures:load -n --no-interaction \
-            || echo "[entrypoint] fixtures skipped (see logs above)" >&2
+        # Les fixtures ne sont chargées que sur une base vide : un redémarrage ne
+        # doit pas effacer les données saisies dans le back-office.
+        count_rows() {
+            php bin/console doctrine:query:sql "SELECT COUNT(*) FROM site" --no-interaction 2>/dev/null \
+                | grep -oE '[0-9]+' | head -1 || echo 0
+        }
+
+        wait_for_db
+        rows=$(count_rows)
+        if [ "${rows:-0}" = "0" ]; then
+            php bin/console doctrine:fixtures:load -n --no-interaction \
+                || echo "[entrypoint] fixtures skipped (see logs above)" >&2
+        else
+            echo "[entrypoint] fixtures déjà chargées ($rows site(s)), rien à faire"
+        fi
+
+        test_rows=$(php bin/console doctrine:query:sql "SELECT COUNT(*) FROM site" --env=test --no-interaction 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo 0)
+        if [ "${test_rows:-0}" = "0" ]; then
+            php bin/console doctrine:fixtures:load -n --env=test --no-interaction \
+                || echo "[entrypoint] test fixtures skipped" >&2
+        fi
     fi
 fi
 

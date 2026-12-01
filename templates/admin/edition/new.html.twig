@@ -1,0 +1,16 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau — Édition{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Nouveau : édition</h1>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_edition_index') }}">Retour à la liste</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ include('admin/edition/_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

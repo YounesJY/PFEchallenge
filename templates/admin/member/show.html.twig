@@ -1,0 +1,53 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Adhérent : {{ item }}{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-body-secondary small mb-0">Adhérents</p>
+            <h1 class="h3 mb-0">{{ item }}</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_member_index') }}">Retour à la liste</a>
+            <a class="btn btn-primary btn-sm" href="{{ path('app_member_edit', {'id': item.id}) }}">Modifier</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Numéro de carte</dt>
+                <dd class="col-sm-8">{{ item.cardNumber }}</dd>
+                <dt class="col-sm-4">Nom complet</dt>
+                <dd class="col-sm-8">{{ item.fullName }}</dd>
+                <dt class="col-sm-4">Courriel</dt>
+                <dd class="col-sm-8">{{ item.email }}</dd>
+                <dt class="col-sm-4">Téléphone</dt>
+                <dd class="col-sm-8">{{ item.phone ?? '—' }}</dd>
+                <dt class="col-sm-4">Date de naissance</dt>
+                <dd class="col-sm-8">{{ item.birthDate ? item.birthDate|date('d/m/Y') : '—' }}</dd>
+                <dt class="col-sm-4">Site de rattachement</dt>
+                <dd class="col-sm-8">{{ item.homeSite ? item.homeSite.name : "—" }}</dd>
+                <dt class="col-sm-4">Formule</dt>
+                <dd class="col-sm-8">{{ item.subscriptionPlan ? item.subscriptionPlan.name : "—" }}</dd>
+                <dt class="col-sm-4">Début d’abonnement</dt>
+                <dd class="col-sm-8">{{ item.subscriptionStartDate|date('d/m/Y') }}</dd>
+                <dt class="col-sm-4">Fin d’abonnement</dt>
+                <dd class="col-sm-8">{{ item.subscriptionEndDate ? item.subscriptionEndDate|date('d/m/Y') : '—' }}</dd>
+                <dt class="col-sm-4">Statut</dt>
+                <dd class="col-sm-8">{{ item.status.label }}</dd>
+                <dt class="col-sm-4">Prêts</dt>
+                <dd class="col-sm-8">{{ item.loans|length }}</dd>
+                <dt class="col-sm-4">Réservations</dt>
+                <dd class="col-sm-8">{{ item.reservations|length }}</dd>
+                <dt class="col-sm-4">Pénalités</dt>
+                <dd class="col-sm-8">{{ item.penalties|length }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        {{ include('admin/_delete_form.html.twig', {'item': item, 'delete_route': 'app_member_delete'}) }}
+    </div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Œuvres{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Œuvres</h1>
+            <p class="text-body-secondary small mb-0">Liste paginée, la plus récente en premier.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="{{ path('app_work_new') }}">Ajouter</a>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Titre</th>
+                        <th>Type</th>
+                        <th>Catégorie</th>
+                        <th>Année</th>
+                        <th>Éditions</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td><a href="{{ path('app_work_show', {'id': item.id}) }}">{{ item.title }}</a></td>
+                        <td>{{ item.mediaType.label }}</td>
+                        <td>{{ item.category ? item.category.name : '—' }}</td>
+                        <td>{{ item.firstPublicationYear ?? '—' }}</td>
+                        <td class="text-end">{{ item.editions|length }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_work_edit', {'id': item.id}) }}">Modifier</a>
+                            {{ include('admin/_delete_form.html.twig', {'item': item, 'delete_route': 'app_work_delete'}) }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-body-secondary py-4">Aucun enregistrement.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{ include('admin/_pagination.html.twig') }}
+{% endblock %}

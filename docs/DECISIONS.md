@@ -121,8 +121,8 @@
 | Sujet | Valeur retenue | Pourquoi |
 |---|---|---|
 | Codes des sites | `MED-CENTRE`, `MED-NORD` | Deux quartiers, aucune donnée client |
-| Durée de prêt par défaut | 21 jours (adulte), 14 jours (jeunesse), 30 jours (premium) | Valeurs réalistes, ajustables par formule |
-| Prolongations | 1 par prêt, même durée que le prêt | Le sujet impose le blocage si file d'attente, pas le nombre |
+| Durées de prêt | 14 jours (jeunesse), 21 jours (adulte), 28 jours (étudiant), 30 jours (premium) | Valeurs réalistes, portées uniquement par `SubscriptionPlan` |
+| Prolongations | 1 par prêt pour Jeunesse/Adulte/Étudiant, 3 pour Premium ; 14 à 21 jours | Le sujet impose le blocage si file d'attente, pas le nombre |
 | Réservations simultanées | 3 | Cohérent avec 3 prêts simultanés |
 | Pénalité de retard | 1 jour de suspension par jour de retard, plafond 30 jours | Alternative simple et vérifiable à l'amende |
 | Exemplaire abîmé | suspension de 7 jours + montant informatif | Le sujet demande « gérer » les exemplaires abîmés |
@@ -159,3 +159,33 @@
 **Conséquences.** Le serveur intégré est mono-processus : suffisant pour une démonstration et pour les tests, insuffisant pour de la charge réelle. C'est écrit dans `INSTALL.md` et `README.md`. Le passage à Nginx + PHP-FPM ou à FrankenPHP reste une modification de deux fichiers (`Dockerfile`, `docker/entrypoint.sh`) si le déploiement visé l'exige.
 
 **À vérifier avant l'envoi.** `docker compose up -d --build` sur une machine au réseau normal : l'image MySQL officielle se tire sans difficulté, et le build ne dépend que du dépôt Alpine.
+
+## 12. 2026-12-01 — Niveau 1 livré sans MySQL local (et comment c'est vérifié)
+
+**Contexte.** L'image `mysql:8.4` n'a pas pu être téléchargée ce soir : le lien plafonne à
+20–40 Ko/s et le gros blob (~126 Mo) échoue systématiquement après quelques minutes
+(connexion réinitialisée par le CDN). Sans serveur, ni `doctrine:migrations:diff`, ni
+`doctrine:fixtures:load`, ni `doctrine:schema:validate` complet ne peuvent tourner.
+
+**Décision.** Ne pas bloquer le niveau 1 sur cette contrainte d'infrastructure :
+
+1. La migration initiale est générée depuis le mapping Doctrine via
+   `doctrine:schema:create --dump-sql` (48 instructions, un `CREATE TABLE` par entité et
+   ses clés étrangères). Elle sera confrontée à `doctrine:migrations:diff` dès que la base
+   répondra ; le résultat attendu est « no changes ».
+2. Les fixtures sont exécutées en **mémoire** par un test d'intégration
+   (`tests/Integration/FixturesIntegrityTest.php` + `tests/Support/InMemoryObjectManager`)
+   qui utilise les métadonnées réelles de Doctrine : colonnes `NOT NULL` non renseignées,
+   chaînes plus longues que la colonne, doublons sur les contraintes d'unicité et
+   identifiants manquants font échouer le test. C'est exactement la classe d'erreurs qui
+   casse un `fixtures:load`.
+3. `doctrine:schema:validate --skip-sync` reste vert (mapping uniquement).
+
+**Alternatives écartées.** Passer à MariaDB (l'énoncé impose MySQL 8.4, et l'image est plus
+grosse) ; SQLite (le DDL généré est spécifique à MySQL : `JSON`, `SMALLINT`, `utf8mb4`) ;
+livrer sans aucune vérification des fixtures (risque de démonstration cassée le jour J).
+
+**Conséquences.** Le niveau 1 est marqué « livré » avec une réserve explicite dans
+`README.md` : la vérification bout-en-bout sur MySQL reste la première tâche de la session
+suivante. Le test en mémoire reste utile ensuite : il tourne en une seconde et protège les
+fixtures contre toute régression, sans base de données.

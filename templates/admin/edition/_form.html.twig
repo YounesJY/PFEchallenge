@@ -1,0 +1,7 @@
+{{ form_start(form) }}
+    {{ form_widget(form) }}
+    <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+        <a class="btn btn-link" href="{{ path('app_edition_index') }}">Annuler</a>
+    </div>
+{{ form_end(form) }}

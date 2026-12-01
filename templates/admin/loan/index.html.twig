@@ -1,0 +1,69 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Prêts{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Prêts</h1>
+            <p class="text-body-secondary small mb-0">
+                Les prêts sont créés et rendus depuis les services métier ; cette page est en lecture seule.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cote</th>
+                        <th>Adhérent</th>
+                        <th>Site de prêt</th>
+                        <th>Emprunté le</th>
+                        <th>Retour prévu</th>
+                        <th>Statut</th>
+                        <th>Prolongations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    {% set overdue = item.status.value == 'ACTIVE' and item.dueAt < date() %}
+                    <tr>
+                        <td>
+                            {% if item.copy %}
+                                <a href="{{ path('app_copy_show', {'id': item.copy.id}) }}">{{ item.copy.inventoryCode }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if item.member %}
+                                <a href="{{ path('app_member_show', {'id': item.member.id}) }}">{{ item.member.fullName }}</a>
+                                <span class="text-body-secondary small d-block">{{ item.member.cardNumber }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ item.site ? item.site.name : '—' }}</td>
+                        <td>{{ item.loanedAt|date('d/m/Y') }}</td>
+                        <td>{{ item.dueAt|date('d/m/Y') }}</td>
+                        <td>
+                            {% if overdue %}
+                                <span class="badge text-bg-danger">En retard</span>
+                            {% elseif item.status.value == 'ACTIVE' %}
+                                <span class="badge text-bg-primary">{{ item.status.label }}</span>
+                            {% elseif item.status.value == 'LOST' %}
+                                <span class="badge text-bg-dark">{{ item.status.label }}</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">{{ item.status.label }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ item.renewCount }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Aucun prêt.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{ include('admin/_pagination.html.twig') }}
+{% endblock %}

@@ -9,7 +9,11 @@
             Gestion du catalogue, des adhérents, des prêts, des réservations et de la circulation
             des exemplaires entre deux médiathèques de quartier.
         </p>
-        <p class="text-body-secondary mb-0">
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{{ path('app_admin_dashboard') }}">Ouvrir le back-office</a>
+            <a class="btn btn-outline-secondary" href="{{ path('app_health') }}">État du service</a>
+        </div>
+        <p class="text-body-secondary small mt-3 mb-0">
             Symfony {{ constant('Symfony\\Component\\HttpKernel\\Kernel::VERSION') }} ·
             PHP {{ constant('PHP_VERSION') }} · MySQL 8 · Docker Compose
         </p>
@@ -22,7 +26,7 @@
                     <h2 class="h5 card-title">Niveaux du challenge</h2>
                     <ul class="list-group list-group-flush small">
                         <li class="list-group-item d-flex justify-content-between">
-                            <span>1 — Modéliser</span><span class="badge text-bg-primary">en cours</span>
+                            <span>1 — Modéliser</span><span class="badge text-bg-primary">livré</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span>2 — Règles métier</span><span class="badge text-bg-secondary">à venir</span>
@@ -43,17 +47,17 @@
         <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
-                    <h2 class="h5 card-title">Documentation</h2>
-                    <p class="small text-body-secondary mb-2">
-                        Les choix de conception sont versionnés avec le code.
-                    </p>
+                    <h2 class="h5 card-title">Ce que contient le back-office</h2>
                     <ul class="small mb-0">
-                        <li><code>docs/MODELE.md</code> — modèle de données et justification</li>
-                        <li><code>docs/DECISIONS.md</code> — journal et questions tranchées</li>
-                        <li><code>AGENTS.md</code> — méthode de travail</li>
-                        <li><code>README.md</code> — démarrage rapide</li>
+                        <li>Catalogue à trois niveaux : œuvre, édition, exemplaire</li>
+                        <li>Deux sites et la circulation des exemplaires</li>
+                        <li>Adhérents et formules d’abonnement</li>
+                        <li>Prêts, réservations FIFO, transferts, pénalités</li>
                     </ul>
-                    <a class="btn btn-sm btn-outline-primary mt-3" href="{{ path('app_health') }}">État du service</a>
+                    <p class="small text-body-secondary mt-3 mb-0">
+                        Les choix de conception sont versionnés : <code>docs/MODELE.md</code>,
+                        <code>docs/DECISIONS.md</code>.
+                    </p>
                 </div>
             </div>
         </div>

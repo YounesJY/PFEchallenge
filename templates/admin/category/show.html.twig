@@ -1,0 +1,37 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Catégorie : {{ item }}{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-body-secondary small mb-0">Catégories</p>
+            <h1 class="h3 mb-0">{{ item }}</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_category_index') }}">Retour à la liste</a>
+            <a class="btn btn-primary btn-sm" href="{{ path('app_category_edit', {'id': item.id}) }}">Modifier</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Nom</dt>
+                <dd class="col-sm-8">{{ item.name }}</dd>
+                <dt class="col-sm-4">Slug</dt>
+                <dd class="col-sm-8">{{ item.slug }}</dd>
+                <dt class="col-sm-4">Catégorie parente</dt>
+                <dd class="col-sm-8">{{ item.parent ? item.parent.name : "—" }}</dd>
+                <dt class="col-sm-4">Sous-catégories</dt>
+                <dd class="col-sm-8">{{ item.children|length }}</dd>
+                <dt class="col-sm-4">Œuvres</dt>
+                <dd class="col-sm-8">{{ item.works|length }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        {{ include('admin/_delete_form.html.twig', {'item': item, 'delete_route': 'app_category_delete'}) }}
+    </div>
+{% endblock %}

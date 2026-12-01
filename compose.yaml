@@ -13,7 +13,7 @@ services:
       APP_SECRET: ${APP_SECRET:-change-me-in-env-local}
       DATABASE_URL: "mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-app}@db:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.4&charset=utf8mb4"
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
-      LOAD_FIXTURES: ${LOAD_FIXTURES:-0}
+      LOAD_FIXTURES: ${LOAD_FIXTURES:-1}
     volumes:
       - .:/app
     ports:
