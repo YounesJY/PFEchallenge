@@ -189,3 +189,40 @@ livrer sans aucune vérification des fixtures (risque de démonstration cassée 
 `README.md` : la vérification bout-en-bout sur MySQL reste la première tâche de la session
 suivante. Le test en mémoire reste utile ensuite : il tourne en une seconde et protège les
 fixtures contre toute régression, sans base de données.
+
+## 13. 2026-12-02 — Règles du niveau 2 (services métier)
+
+**Contexte.** Le niveau 1 livre le modèle et le back-office, sans aucune règle : n'importe qui
+pouvait emprunter n'importe quoi. Le niveau 2 doit appliquer quotas, file d'attente,
+prolongations, pénalités et circulation, sans jamais mettre ces règles dans les contrôleurs.
+
+**Décision.** Six services dans `src/Service/`, chacun transactionnel
+(`EntityManager::wrapInTransaction`), qui lèvent `DomainRuleException` avec un message
+français destiné à l'utilisateur :
+
+| Service | Règle appliquée |
+|---|---|
+| `LoanService::borrow` | abonnement valide, adhérent non suspendu, exemplaire disponible et sur le site du prêt, quota `maxConcurrentLoans`, un seul exemplaire par œuvre et par adhérent ; honore une réservation `READY` |
+| `LoanService::renew` | prêt en cours et non en retard, quota `maxRenewals`, aucune réservation `PENDING`/`READY` sur l'œuvre, adhérent non suspendu ; `dueAt += renewalDurationDays` |
+| `LoanService::declareLost` | prêt clôturé en `LOST`, exemplaire `LOST`, pénalité de 30 jours |
+| `ReturnService::giveBack` | clôture du prêt, pénalité de retard, état de l'exemplaire, puis affectation FIFO |
+| `ReservationService` | quota `maxConcurrentReservations`, pas de doublon sur une œuvre, annulation, expiration paresseuse des mises de côté, promotion du premier de la file |
+| `TransferService` | demande, expédition, réception (l'exemplaire change de site), annulation ; un seul transfert ouvert par exemplaire |
+
+**Points arbitrés.** (a) Un adhérent ne peut détenir qu'un exemplaire d'une même œuvre :
+c'est la règle la plus fréquente en bibliothèque de prêt et elle rend la démonstration
+lisible. (b) Un prêt en retard n'est pas prolongeable. (c) Le retour d'un exemplaire dont
+le premier de la file attend sur l'autre site crée un **transfert** et laisse la réservation
+`PENDING` : elle passera `READY` à la réception. (d) Une pénalité de retard vaut 1 jour de
+suspension par jour de retard, plafonnée à 30 jours ; abîmé = 7 jours ; perdu = 30 jours.
+Les montants restent informatifs (aucun encaissement).
+
+**Alternatives écartées.** Mettre les règles dans les contrôleurs (testabilité nulle, et
+contraire à `AGENTS.md`) ; expirer les mises de côté par un cron (inutile pour deux sites :
+l'expiration est calculée à la lecture et via le bouton « Expirer les mises de côté ») ;
+stocker un rang de réservation (le rang se déduit de `requestedAt, id`).
+
+**Conséquences.** Le back-office expose les gestes du bibliothécaire (prêter, prolonger,
+retourner avec état, déclarer perdu, réserver, annuler, expirer, transférer). Les tests
+unitaires couvrent les gardes de `LoanService` sans base ; les parcours complets
+(prêt → retour → file, transfert) se vérifient sur MySQL.

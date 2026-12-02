@@ -7,8 +7,15 @@
         <div>
             <h1 class="h3 mb-0">Réservations</h1>
             <p class="text-body-secondary small mb-0">
-                Réservations réseau, au niveau de l’œuvre. Le rang FIFO est calculé, jamais stocké.
+                Réservations réseau, au niveau de l’œuvre. Le rang FIFO est calculé, jamais stocké ; la mise de côté dure 3 jours.
             </p>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="post" action="{{ path('app_reservation_expire') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('expire-holds') }}">
+                <button class="btn btn-outline-secondary btn-sm">Expirer les mises de côté</button>
+            </form>
+            <a class="btn btn-primary btn-sm" href="{{ path('app_reservation_new') }}">Nouvelle réservation</a>
         </div>
     </div>
 
@@ -23,10 +30,12 @@
                         <th>Demandée le</th>
                         <th>Mise de côté jusqu’au</th>
                         <th>Statut</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                 {% for item in items %}
+                    {% set active = item.status.value in ['PENDING', 'READY'] %}
                     <tr>
                         <td>
                             {% if item.work %}
@@ -54,9 +63,18 @@
                                 <span class="small text-body-secondary d-block">Exemplaire {{ item.copy.inventoryCode }}</span>
                             {% endif %}
                         </td>
+                        <td class="text-end">
+                            {% if active %}
+                                <form method="post" action="{{ path('app_reservation_cancel', {'id': item.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ item.id) }}">
+                                    <input type="hidden" name="reason" value="MEMBER">
+                                    <button class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="6" class="text-center text-body-secondary py-4">Aucune réservation.</td></tr>
+                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Aucune réservation.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

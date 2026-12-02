@@ -2,7 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\Member;
 use App\Entity\Reservation;
+use App\Entity\Work;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -20,7 +22,7 @@ class ReservationRepository extends ServiceEntityRepository
     /** @return list<array{status: ReservationStatus, count: int}> */
     public function countGroupedByStatus(): array
     {
-        /** @var list<array{status: \App\Enum\ReservationStatus, count: int}> $rows */
+        /** @var list<array{status: ReservationStatus, count: int}> $rows */
         $rows = $this->createQueryBuilder('r')
             ->select('r.status AS status', 'COUNT(r.id) AS count')
             ->groupBy('r.status')
@@ -51,5 +53,101 @@ class ReservationRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
 
         return (int) $count + 1;
+    }
+
+    /**
+     * Premier de la file : ordre (requestedAt, id), aucun rang stocké.
+     */
+    public function findNextPendingForWork(Work $work): ?Reservation
+    {
+        /** @var Reservation|null $reservation */
+        $reservation = $this->createQueryBuilder('r')
+            ->where('r.work = :work')
+            ->andWhere('r.status = :status')
+            ->setParameter('work', $work)
+            ->setParameter('status', ReservationStatus::PENDING->value)
+            ->orderBy('r.requestedAt', 'ASC')
+            ->addOrderBy('r.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $reservation;
+    }
+
+    public function findActiveForMemberAndWork(Member $member, Work $work): ?Reservation
+    {
+        /** @var Reservation|null $reservation */
+        $reservation = $this->createQueryBuilder('r')
+            ->where('r.member = :member')
+            ->andWhere('r.work = :work')
+            ->andWhere('r.status IN (:statuses)')
+            ->setParameter('member', $member)
+            ->setParameter('work', $work)
+            ->setParameter('statuses', [ReservationStatus::PENDING->value, ReservationStatus::READY->value])
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $reservation;
+    }
+
+    public function findReadyForMemberAndWork(Member $member, Work $work): ?Reservation
+    {
+        /** @var Reservation|null $reservation */
+        $reservation = $this->createQueryBuilder('r')
+            ->where('r.member = :member')
+            ->andWhere('r.work = :work')
+            ->andWhere('r.status = :status')
+            ->setParameter('member', $member)
+            ->setParameter('work', $work)
+            ->setParameter('status', ReservationStatus::READY->value)
+            ->orderBy('r.requestedAt', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $reservation;
+    }
+
+    public function countActiveForMember(Member $member): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.member = :member')
+            ->andWhere('r.status IN (:statuses)')
+            ->setParameter('member', $member)
+            ->setParameter('statuses', [ReservationStatus::PENDING->value, ReservationStatus::READY->value])
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function hasPendingOrReadyForWork(Work $work): bool
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.work = :work')
+            ->andWhere('r.status IN (:statuses)')
+            ->setParameter('work', $work)
+            ->setParameter('statuses', [ReservationStatus::PENDING->value, ReservationStatus::READY->value])
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
+    /** @return list<Reservation> */
+    public function findExpiredHolds(\DateTimeImmutable $now): array
+    {
+        /** @var list<Reservation> $reservations */
+        $reservations = $this->createQueryBuilder('r')
+            ->where('r.status = :status')
+            ->andWhere('r.holdsUntil IS NOT NULL')
+            ->andWhere('r.holdsUntil < :now')
+            ->setParameter('status', ReservationStatus::READY->value)
+            ->setParameter('now', $now)
+            ->orderBy('r.holdsUntil', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $reservations;
     }
 }

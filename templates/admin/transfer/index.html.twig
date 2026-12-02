@@ -10,6 +10,7 @@
                 Circulation des exemplaires entre les deux médiathèques du réseau.
             </p>
         </div>
+        <a class="btn btn-primary btn-sm" href="{{ path('app_transfer_new') }}">Demander un transfert</a>
     </div>
 
     <div class="card">
@@ -24,6 +25,7 @@
                         <th>Demandé le</th>
                         <th>Reçu le</th>
                         <th>Statut</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,9 +50,28 @@
                             } %}
                             <span class="badge {{ tone[item.status.value] ?? 'text-bg-secondary' }}">{{ item.status.label }}</span>
                         </td>
+                        <td class="text-end text-nowrap">
+                            {% if item.status.value == 'REQUESTED' %}
+                                <form method="post" action="{{ path('app_transfer_ship', {'id': item.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('ship' ~ item.id) }}">
+                                    <button class="btn btn-sm btn-outline-primary">Expédier</button>
+                                </form>
+                            {% elseif item.status.value == 'IN_TRANSIT' %}
+                                <form method="post" action="{{ path('app_transfer_receive', {'id': item.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('receive' ~ item.id) }}">
+                                    <button class="btn btn-sm btn-success">Réceptionner</button>
+                                </form>
+                            {% endif %}
+                            {% if item.status.value in ['REQUESTED', 'IN_TRANSIT'] %}
+                                <form method="post" action="{{ path('app_transfer_cancel', {'id': item.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ item.id) }}">
+                                    <button class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Aucun transfert.</td></tr>
+                    <tr><td colspan="8" class="text-center text-body-secondary py-4">Aucun transfert.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

@@ -1,0 +1,27 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau prêt{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Prêter un exemplaire</h1>
+            <p class="text-body-secondary small mb-0">
+                Seuls les exemplaires disponibles et prêtables sont proposés. Le site du prêt est celui de l’exemplaire.
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_loan_index') }}">Retour à la liste</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-primary">Enregistrer le prêt</button>
+                    <a class="btn btn-link" href="{{ path('app_loan_index') }}">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

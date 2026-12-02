@@ -7,9 +7,10 @@
         <div>
             <h1 class="h3 mb-0">Prêts</h1>
             <p class="text-body-secondary small mb-0">
-                Les prêts sont créés et rendus depuis les services métier ; cette page est en lecture seule.
+                Quotas et durées viennent de la formule de l’adhérent. Les retours déclenchent la file FIFO.
             </p>
         </div>
+        <a class="btn btn-primary btn-sm" href="{{ path('app_loan_new') }}">Prêter un exemplaire</a>
     </div>
 
     <div class="card">
@@ -23,12 +24,14 @@
                         <th>Emprunté le</th>
                         <th>Retour prévu</th>
                         <th>Statut</th>
-                        <th>Prolongations</th>
+                        <th class="text-end">Prolongations</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                 {% for item in items %}
-                    {% set overdue = item.status.value == 'ACTIVE' and item.dueAt < date() %}
+                    {% set active = item.status.value == 'ACTIVE' %}
+                    {% set overdue = active and item.dueAt < date() %}
                     <tr>
                         <td>
                             {% if item.copy %}
@@ -47,7 +50,7 @@
                         <td>
                             {% if overdue %}
                                 <span class="badge text-bg-danger">En retard</span>
-                            {% elseif item.status.value == 'ACTIVE' %}
+                            {% elseif active %}
                                 <span class="badge text-bg-primary">{{ item.status.label }}</span>
                             {% elseif item.status.value == 'LOST' %}
                                 <span class="badge text-bg-dark">{{ item.status.label }}</span>
@@ -56,9 +59,47 @@
                             {% endif %}
                         </td>
                         <td class="text-end">{{ item.renewCount }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if active %}
+                                <form method="post" action="{{ path('app_loan_renew', {'id': item.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('renew' ~ item.id) }}">
+                                    <button class="btn btn-sm btn-outline-secondary" title="Prolonger">Prolonger</button>
+                                </form>
+                                <button class="btn btn-sm btn-outline-primary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#return-{{ item.id }}">
+                                    Retourner
+                                </button>
+                                <form method="post" action="{{ path('app_loan_lost', {'id': item.id}) }}" class="d-inline"
+                                      onsubmit="return confirm('Déclarer cet exemplaire perdu ? Une suspension de 30 jours sera enregistrée.');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('lost' ~ item.id) }}">
+                                    <button class="btn btn-sm btn-outline-danger">Perdu</button>
+                                </form>
+                            {% endif %}
+                        </td>
                     </tr>
+                    {% if active %}
+                        <tr class="collapse" id="return-{{ item.id }}">
+                            <td colspan="8" class="bg-body-secondary">
+                                <form method="post" action="{{ path('app_loan_return', {'id': item.id}) }}"
+                                      class="row g-2 align-items-end">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('return' ~ item.id) }}">
+                                    <div class="col-sm-6 col-md-4">
+                                        <label class="form-label small mb-1" for="condition-{{ item.id }}">État constaté au retour</label>
+                                        <select class="form-select form-select-sm" id="condition-{{ item.id }}" name="condition">
+                                            <option value="GOOD">Bon état</option>
+                                            <option value="FAIR">État moyen</option>
+                                            <option value="POOR">Abîmé (suspension 7 jours)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-sm btn-primary">Enregistrer le retour</button>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endif %}
                 {% else %}
-                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Aucun prêt.</td></tr>
+                    <tr><td colspan="8" class="text-center text-body-secondary py-4">Aucun prêt.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

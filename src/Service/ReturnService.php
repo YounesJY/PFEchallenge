@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Copy;
+use App\Entity\Loan;
+use App\Enum\CopyCondition;
+use App\Enum\CopyStatus;
+use App\Enum\LoanStatus;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Retours : clôture du prêt, pénalité éventuelle, puis affectation FIFO.
+ */
+final class ReturnService
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PenaltyService $penalties,
+        private readonly ReservationService $reservations,
+    ) {
+    }
+
+    /**
+     * @param CopyCondition $condition état constaté à la restitution
+     *
+     * @return array{loan: Loan, lateDays: int, damaged: bool, promoted: ?\App\Entity\Reservation}
+     */
+    public function giveBack(
+        Loan $loan,
+        CopyCondition $condition = CopyCondition::GOOD,
+        ?\DateTimeImmutable $now = null,
+    ): array {
+        $now ??= new \DateTimeImmutable();
+
+        return $this->entityManager->wrapInTransaction(function () use ($loan, $condition, $now): array {
+            if (LoanStatus::ACTIVE !== $loan->getStatus()) {
+                throw new DomainRuleException('Ce prêt est déjà clôturé.');
+            }
+
+            $copy = $loan->getCopy() ?? throw new DomainRuleException('Prêt sans exemplaire.');
+            $lateDays = $loan->getLateDaysAt($now);
+
+            $loan->setStatus(LoanStatus::RETURNED)->setReturnedAt($now);
+
+            $this->penalties->registerLateReturn($loan, $now);
+
+            $damaged = CopyCondition::POOR === $condition;
+            if ($damaged) {
+                $copy->setCondition($condition)->setStatus(CopyStatus::DAMAGED);
+                $this->penalties->registerDamagedCopy($copy, $loan->getMember(), $loan, $now);
+            } else {
+                $copy->setCondition($condition)->setStatus(CopyStatus::AVAILABLE);
+            }
+
+            $promoted = null;
+            if (!$damaged) {
+                $promoted = $this->reservations->promoteNext(
+                    $copy->getEdition()?->getWork(),
+                    $copy,
+                    $now
+                );
+            }
+
+            return [
+                'loan' => $loan,
+                'lateDays' => $lateDays,
+                'damaged' => $damaged,
+                'promoted' => $promoted,
+            ];
+        });
+    }
+}

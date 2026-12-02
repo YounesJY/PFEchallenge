@@ -2,7 +2,10 @@
 
 namespace App\Repository;
 
+use App\Entity\Copy;
 use App\Entity\Loan;
+use App\Entity\Member;
+use App\Entity\Work;
 use App\Enum\LoanStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -52,5 +55,64 @@ class LoanRepository extends ServiceEntityRepository
             ->getResult();
 
         return $loans;
+    }
+
+    public function countActiveForMember(Member $member): int
+    {
+        return (int) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->where('l.member = :member')
+            ->andWhere('l.status = :status')
+            ->setParameter('member', $member)
+            ->setParameter('status', LoanStatus::ACTIVE->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function findActiveForCopy(Copy $copy): ?Loan
+    {
+        /** @var Loan|null $loan */
+        $loan = $this->createQueryBuilder('l')
+            ->where('l.copy = :copy')
+            ->andWhere('l.status = :status')
+            ->setParameter('copy', $copy)
+            ->setParameter('status', LoanStatus::ACTIVE->value)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $loan;
+    }
+
+    /** @return list<Loan> */
+    public function findActiveForMember(Member $member): array
+    {
+        /** @var list<Loan> $loans */
+        $loans = $this->createQueryBuilder('l')
+            ->where('l.member = :member')
+            ->andWhere('l.status = :status')
+            ->setParameter('member', $member)
+            ->setParameter('status', LoanStatus::ACTIVE->value)
+            ->orderBy('l.dueAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $loans;
+    }
+
+    public function hasActiveForWork(Member $member, Work $work): bool
+    {
+        return (int) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->join('l.copy', 'c')
+            ->join('c.edition', 'e')
+            ->where('l.member = :member')
+            ->andWhere('e.work = :work')
+            ->andWhere('l.status = :status')
+            ->setParameter('member', $member)
+            ->setParameter('work', $work)
+            ->setParameter('status', LoanStatus::ACTIVE->value)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
     }
 }

@@ -1,0 +1,27 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Nouveau transfert{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Demander un transfert</h1>
+            <p class="text-body-secondary small mb-0">
+                L’exemplaire change de site à la réception : il n’est jamais dupliqué.
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_transfer_index') }}">Retour à la liste</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-primary">Demander le transfert</button>
+                    <a class="btn btn-link" href="{{ path('app_transfer_index') }}">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}
