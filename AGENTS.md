@@ -32,7 +32,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 4. **Level 4 — API Externe:** Open Library API integration by ISBN (title, authors, publisher, cover) — single & batch import handling incomplete/conflicting metadata.
 5. **Level 5 — Livrer:** Single-command `docker compose up` + auto/one-command migrations & fixtures + `INSTALL.md` tested from scratch.
 
-Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and the remaining quality items (async batch import, PDF concept note and AI trace export).
+Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and the remaining quality items (async batch import).
 
 ## 4. Repo Deliverables (Required by Grading Rubric)
 
@@ -78,7 +78,7 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 
 ## IMPORTANT NOTES
 
-- Status: **all levels delivered and verified on MySQL 8.4** — 70 tests / 2 510 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 75 tests / 2 539 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
 - MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The development uplink is ~40 KB/s: avoid pulling large images or rebuilding without cache.
 - Keep this file accurate and under 150 lines as `compose.yaml` and scripts solidify.

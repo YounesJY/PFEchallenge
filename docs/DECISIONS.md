@@ -304,7 +304,10 @@ existante (contraire à la règle « propose seulement ») ; importer une notice
 
 **Conséquences.** L'écran `/admin/imports` accepte un ISBN sur une ligne ou un lot (une ligne
 par ISBN), affiche le journal avec le statut, le message, l'édition liée et l'auteur de
-l'import. Chaque tentative laisse une trace dans `import_log`, y compris les échecs.
+l'import. Le journal est paginé, compte les tentatives par statut et se filtre d'un clic
+(`?statut=CONFLICT`, etc.). Chaque tentative laisse une trace dans `import_log`, y compris les
+échecs. Les tests fonctionnels remplacent le client HTTP par un double : import complet,
+conflit, ISBN invalide, filtre et pagination sont vérifiés sans dépendre du réseau.
 
 ## 16. 2026-12-02 — Vérification MySQL réelle et corrections de schéma
 

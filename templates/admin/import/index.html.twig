@@ -14,6 +14,30 @@
         <a class="btn btn-primary btn-sm" href="{{ path('app_import_new') }}">Importer des ISBN</a>
     </div>
 
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            <span class="small text-body-secondary me-1">Filtrer :</span>
+            {% set tone = {
+                'IMPORTED': 'text-bg-success',
+                'PARTIAL': 'text-bg-warning',
+                'CONFLICT': 'text-bg-info',
+                'NOT_FOUND': 'text-bg-secondary',
+                'ERROR': 'text-bg-danger',
+            } %}
+            <a class="btn btn-sm {{ status is null ? 'btn-dark' : 'btn-outline-secondary' }}"
+               href="{{ path('app_import_index') }}">
+                Tous <span class="badge text-bg-light ms-1">{{ allTotal }}</span>
+            </a>
+            {% for item in statuses %}
+                <a class="btn btn-sm {{ status and status.value == item.value ? 'btn-dark' : 'btn-outline-secondary' }}"
+                   href="{{ path('app_import_index', {'statut': item.value}) }}">
+                    {{ item.label }}
+                    <span class="badge {{ tone[item.value] ?? 'text-bg-secondary' }} ms-1">{{ counts[item.value] ?? 0 }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
     <div class="card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -29,13 +53,6 @@
                 </thead>
                 <tbody>
                 {% for item in items %}
-                    {% set tone = {
-                        'IMPORTED': 'text-bg-success',
-                        'PARTIAL': 'text-bg-warning',
-                        'CONFLICT': 'text-bg-info',
-                        'NOT_FOUND': 'text-bg-secondary',
-                        'ERROR': 'text-bg-danger',
-                    } %}
                     <tr>
                         <td class="text-nowrap">{{ item.createdAt|date('d/m/Y H:i') }}</td>
                         <td><code>{{ item.isbn13 ?? '—' }}</code></td>
@@ -51,7 +68,11 @@
                         <td class="small">{{ item.performedBy ? item.performedBy.email : 'système' }}</td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="6" class="text-center text-body-secondary py-4">Aucun import pour le moment.</td></tr>
+                    <tr>
+                        <td colspan="6" class="text-center text-body-secondary py-4">
+                            {{ status ? 'Aucun import avec ce statut.' : 'Aucun import pour le moment.' }}
+                        </td>
+                    </tr>
                 {% endfor %}
                 </tbody>
             </table>

@@ -96,7 +96,7 @@ docker compose exec app php bin/console debug:router
 |---|---|---|
 | `tests/Unit` | non | règles dérivées (retard, disponibilité, mise de côté), slugs, libellés, gardes de `LoanService`, ISBN, client et importeur Open Library |
 | `tests/Integration` | non | exécute les fixtures en mémoire et vérifie les métadonnées Doctrine (colonnes obligatoires, longueurs, unicité) |
-| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, chaque écran du back-office, catalogue public et réservation, espace adhérent (prolongation, annulation), parcours prêt → retour → file FIFO → suspension → transfert |
+| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, chaque écran du back-office, catalogue public et réservation, espace adhérent (prolongation, annulation), import Open Library avec client simulé, parcours prêt → retour → file FIFO → suspension → transfert |
 
 La base `mediatheque_test` (voir `.env.test`) est créée et migrée automatiquement au
 démarrage, et remplie de fixtures si `LOAD_FIXTURES=1`.

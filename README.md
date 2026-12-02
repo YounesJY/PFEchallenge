@@ -52,7 +52,7 @@ Le catalogue `/catalogue` est public ; `/admin` exige `ROLE_BIBLIOTHECAIRE` et `
 
 Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions),
 `schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
-`php bin/phpunit` → **70 tests, 2 510 assertions, aucun échec**. Le détail des écarts corrigés
+`php bin/phpunit` → **75 tests, 2 539 assertions, aucun échec**. Le détail des écarts corrigés
 à cette occasion est en `docs/DECISIONS.md` §16.
 
 ## Ce que fait l'application
@@ -85,7 +85,7 @@ suspension, jauges de quota de la formule.
 | Réservations | `/admin/reservations` | liste, création, annulation, expiration des mises de côté |
 | Transferts | `/admin/transfers` | demande, expédition, réception, annulation |
 | Pénalités | `/admin/penalties` | liste en lecture seule |
-| Imports Open Library | `/admin/imports` | import unitaire ou par lot, journal des tentatives |
+| Imports Open Library | `/admin/imports` | import unitaire ou par lot, journal paginé avec compteurs et filtre par statut |
 
 ### Import Open Library
 
@@ -129,7 +129,7 @@ connexion, quel que soit le tirage aléatoire des autres fiches.
 ## Tests
 
 ```bash
-docker compose exec app php bin/phpunit                        # tout (70 tests)
+docker compose exec app php bin/phpunit                        # tout (75 tests)
 docker compose exec app php bin/phpunit tests/Unit             # sans base
 docker compose exec app php bin/phpunit tests/Integration      # fixtures en mémoire, sans base
 docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test
@@ -146,8 +146,9 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 - `tests/Functional/` — accueil, `/health`, chaque écran du back-office (connecté en
   bibliothécaire), catalogue public (recherche, fiche, refus d'un visiteur anonyme,
   réservation d'un adhérent), espace adhérent (prêt, prolongation, annulation, refus d'un
-  prêt qui n'est pas le sien) et parcours complet prêt → retour → file FIFO → suspension →
-  prolongation bloquée → transfert.
+  prêt qui n'est pas le sien), import Open Library avec client HTTP simulé (import, conflit,
+  ISBN invalide, filtre et pagination du journal) et parcours complet prêt → retour →
+  file FIFO → suspension → prolongation bloquée → transfert.
 
 ## Livrables
 

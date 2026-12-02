@@ -13,7 +13,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 | `doctrine:schema:validate` | mapping correct, schéma **in sync** |
 | `doctrine:migrations:diff` | « No changes detected » |
 | `doctrine:fixtures:load -n` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
-| `php bin/phpunit` | **70 tests, 2 510 assertions, 0 échec** |
+| `php bin/phpunit` | **75 tests, 2 539 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (61 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
 
@@ -26,7 +26,8 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 - **Niveau 3** — connexion unique (`/connexion`), hiérarchie de rôles, catalogue public,
   espace adhérent (`/mon-compte`), statistiques du tableau de bord.
 - **Niveau 4** — import Open Library (`/admin/imports`) : `IsbnNormalizer`,
-  `OpenLibraryClient`, `OpenLibraryImporter`, journal `import_log`.
+  `OpenLibraryClient`, `OpenLibraryImporter`, journal `import_log` paginé, compteurs et
+  filtre par statut ; tests fonctionnels avec client HTTP simulé.
 - **Niveau 5** — `docker compose up -d --build` suffit ; `INSTALL.md`, `.env.example`,
   `Dockerfile`, `docker/entrypoint.sh`, `docker/mysql-init.sh`.
 
@@ -50,9 +51,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 
 1. **Import en masse** : le lot est traité en série dans la requête HTTP ; au-delà de quelques
    dizaines d'ISBN, passer par un message asynchrone (le Messenger n'est pas installé).
-2. **Pagination du journal d'import** : `ImportLogRepository` renvoie aujourd'hui les 50
-   dernières tentatives.
-3. **Livrables externes** : faits — `livrables/note-de-concept.pdf` (1 page, rendu Chromium)
+2. **Livrables externes** : faits — `livrables/note-de-concept.pdf` (1 page, rendu Chromium)
    et `livrables/traces-ia.zip` (export `opencode session export <session-id> --sanitize`,
    `LISEZMOI.md` et configuration des agents). Régénérer l'export avant l'envoi final.
 

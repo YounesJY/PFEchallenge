@@ -19,7 +19,18 @@ final class ImportController extends AbstractController
     #[Route(name: 'app_import_index', methods: ['GET'])]
     public function index(ImportLogRepository $repository, Request $request): Response
     {
-        return $this->render('admin/import/index.html.twig', $this->paginate($repository, $request));
+        $status = ImportStatus::tryFrom((string) $request->query->get('statut', ''));
+        $result = $repository->paginate($status, $request->query->getInt('page', 1), self::PER_PAGE);
+
+        $counts = $repository->countByStatus();
+
+        return $this->render('admin/import/index.html.twig', $result + [
+            'status' => $status,
+            'statuses' => ImportStatus::cases(),
+            'counts' => $counts,
+            'allTotal' => array_sum($counts),
+            'perPage' => self::PER_PAGE,
+        ]);
     }
 
     #[Route('/new', name: 'app_import_new', methods: ['GET', 'POST'])]
