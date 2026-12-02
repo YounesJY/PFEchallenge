@@ -462,7 +462,8 @@ final class CirculationFixtures extends Fixture implements DependentFixtureInter
         }
 
         for ($i = 0; $i < 5; ++$i) {
-            $member = $members[$i * 7];
+            // Décalé de 1 : $members[0] est déjà rattaché au compte de démonstration.
+            $member = $members[$i * 7 + 1];
             $user = (new User())
                 ->setEmail($member->getEmail())
                 ->setDisplayName($member->getFullName())

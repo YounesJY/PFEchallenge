@@ -45,7 +45,9 @@ class Copy
     #[ORM\Column(length: 16, enumType: CopyStatus::class)]
     private CopyStatus $status = CopyStatus::AVAILABLE;
 
-    #[ORM\Column(length: 16, enumType: CopyCondition::class)]
+    // `condition` est un mot réservé MySQL 8 : la colonne porte un nom sûr,
+    // la propriété PHP garde son nom métier.
+    #[ORM\Column(name: 'copy_condition', length: 16, enumType: CopyCondition::class)]
     private CopyCondition $condition = CopyCondition::GOOD;
 
     #[ORM\Column]
@@ -54,7 +56,7 @@ class Copy
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $locationCode = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $acquiredAt = null;
 
     #[ORM\Column(type: 'decimal', precision: 8, scale: 2, nullable: true)]

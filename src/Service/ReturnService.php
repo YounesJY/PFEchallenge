@@ -41,9 +41,11 @@ final class ReturnService
             $copy = $loan->getCopy() ?? throw new DomainRuleException('Prêt sans exemplaire.');
             $lateDays = $loan->getLateDaysAt($now);
 
-            $loan->setStatus(LoanStatus::RETURNED)->setReturnedAt($now);
-
+            // La pénalité se calcule sur un prêt encore ACTIVE : on la crée
+            // avant de clôturer, sinon getLateDaysAt() renvoie 0.
             $this->penalties->registerLateReturn($loan, $now);
+
+            $loan->setStatus(LoanStatus::RETURNED)->setReturnedAt($now);
 
             $damaged = CopyCondition::POOR === $condition;
             if ($damaged) {

@@ -47,7 +47,7 @@ class Member
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $phone = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $birthDate = null;
 
     #[ORM\ManyToOne(targetEntity: Site::class, inversedBy: 'members')]
@@ -59,11 +59,11 @@ class Member
     #[Assert\NotNull(message: 'Une formule d’abonnement est obligatoire.')]
     private ?SubscriptionPlan $subscriptionPlan = null;
 
-    #[ORM\Column(type: 'date')]
+    #[ORM\Column(type: 'date_immutable')]
     #[Assert\NotNull]
     private ?\DateTimeImmutable $subscriptionStartDate = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $subscriptionEndDate = null;
 
     #[ORM\Column(length: 16, enumType: MemberStatus::class)]
@@ -235,17 +235,18 @@ class Member
         return $this;
     }
 
+    /**
+     * Validité des dates d'abonnement uniquement : le statut (suspendu,
+     * expiré) est dérivé ailleurs, sinon une suspension ferait passer
+     * l'adhérent pour « abonnement expiré ».
+     */
     public function isSubscriptionValidAt(\DateTimeImmutable $date): bool
     {
-        if (MemberStatus::ACTIVE !== $this->status) {
+        if (null !== $this->subscriptionStartDate && $this->subscriptionStartDate > $date) {
             return false;
         }
 
-        if (null === $this->subscriptionEndDate) {
-            return true;
-        }
-
-        return $this->subscriptionEndDate >= $date;
+        return null === $this->subscriptionEndDate || $this->subscriptionEndDate >= $date;
     }
 
     /** @return Collection<int, Loan> */

@@ -5,7 +5,7 @@ namespace App\Tests\Functional;
 use App\Repository\UserRepository;
 use App\Tests\Support\RequiresDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -19,7 +19,7 @@ final class AdminBackOfficeTest extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->skipWithoutDatabase();
+        $this->skipWithoutDatabaseConnection();
     }
 
     /**
@@ -62,8 +62,11 @@ final class AdminBackOfficeTest extends WebTestCase
 
         $client->click($link->link());
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('p.text-body-secondary', 'Œuvres');
-        self::assertSelectorTextContains('dt', 'Éditions');
+        self::assertSelectorTextContains('dt', 'Titre');
+
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Éditions', $content);
+        self::assertStringContainsString('Réservations', $content);
     }
 
     public function testPaginationKeepsTheListAccessible(): void

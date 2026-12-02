@@ -7,7 +7,7 @@ cd /app
 wait_for_db() {
     echo "[entrypoint] waiting for the database..."
     i=0
-    until php bin/console doctrine:query:sql "SELECT 1" >/dev/null 2>&1; do
+    until php bin/console dbal:run-sql "SELECT 1" >/dev/null 2>&1; do
         i=$((i + 1))
         if [ "$i" -gt 60 ]; then
             echo "[entrypoint] database unreachable after 120s" >&2
@@ -38,7 +38,7 @@ if [ -f bin/console ]; then
         # Les fixtures ne sont chargées que sur une base vide : un redémarrage ne
         # doit pas effacer les données saisies dans le back-office.
         count_rows() {
-            php bin/console doctrine:query:sql "SELECT COUNT(*) FROM site" --no-interaction 2>/dev/null \
+            php bin/console dbal:run-sql "SELECT COUNT(*) FROM site" --no-interaction 2>/dev/null \
                 | grep -oE '[0-9]+' | head -1 || echo 0
         }
 
@@ -51,7 +51,7 @@ if [ -f bin/console ]; then
             echo "[entrypoint] fixtures déjà chargées ($rows site(s)), rien à faire"
         fi
 
-        test_rows=$(php bin/console doctrine:query:sql "SELECT COUNT(*) FROM site" --env=test --no-interaction 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo 0)
+        test_rows=$(php bin/console dbal:run-sql "SELECT COUNT(*) FROM site" --env=test --no-interaction 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo 0)
         if [ "${test_rows:-0}" = "0" ]; then
             php bin/console doctrine:fixtures:load -n --env=test --no-interaction \
                 || echo "[entrypoint] test fixtures skipped" >&2
