@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Tests\Support\RequiresDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -11,6 +12,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AdminBackOfficeTest extends WebTestCase
 {
+    use RequiresDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->skipWithoutDatabase();
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
