@@ -24,8 +24,8 @@ class CopyRepository extends ServiceEntityRepository
         /** @var list<Copy> $copies */
         $copies = $this->createQueryBuilder('c')
             ->where('c.status IN (:statuses) OR c.condition = :poor')
-            ->setParameter('statuses', [CopyStatus::DAMAGED, CopyStatus::LOST])
-            ->setParameter('poor', CopyCondition::POOR)
+            ->setParameter('statuses', array_map(static fn (CopyStatus $status): string => $status->value, [CopyStatus::DAMAGED, CopyStatus::LOST]))
+            ->setParameter('poor', CopyCondition::POOR->value)
             ->orderBy('c.updatedAt', 'DESC')
             ->setMaxResults($limit)
             ->getQuery()

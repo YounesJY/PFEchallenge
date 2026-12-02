@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Reservation;
+use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,7 +17,7 @@ class ReservationRepository extends ServiceEntityRepository
         parent::__construct($registry, Reservation::class);
     }
 
-    /** @return list<array{status: \App\Enum\ReservationStatus, count: int}> */
+    /** @return list<array{status: ReservationStatus, count: int}> */
     public function countGroupedByStatus(): array
     {
         /** @var list<array{status: \App\Enum\ReservationStatus, count: int}> $rows */
@@ -43,7 +44,7 @@ class ReservationRepository extends ServiceEntityRepository
             ->andWhere('r.status = :status')
             ->andWhere('r.requestedAt < :requestedAt OR (r.requestedAt = :requestedAt AND r.id < :id)')
             ->setParameter('work', $reservation->getWork())
-            ->setParameter('status', \App\Enum\ReservationStatus::PENDING)
+            ->setParameter('status', ReservationStatus::PENDING->value)
             ->setParameter('requestedAt', $reservation->getRequestedAt())
             ->setParameter('id', $reservation->getId() ?? 0)
             ->getQuery()
