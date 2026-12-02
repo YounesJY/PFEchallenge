@@ -5,10 +5,15 @@ Application de gestion d'un réseau de **deux médiathèques de quartier** : cat
 réservations avec file d'attente, pénalités, circulation des exemplaires entre sites et import
 de notices par ISBN depuis Open Library.
 
-- **Stack imposée :** Symfony 7.4 · PHP 8.4 · MySQL 8.4 · Doctrine ORM + Migrations
-- **Front :** Twig · Symfony UX (Stimulus + Turbo) · AssetMapper · Bootstrap 5.3
-- **Runtime :** Docker Compose (PHP 8.4 Alpine + MySQL 8.4)
+- **Stack imposée :** Symfony 7.4, PHP 8.4, MySQL 8.4, Doctrine ORM + Migrations
+- **Front :** Twig, Symfony UX (Stimulus + Turbo), AssetMapper, Bootstrap 5.3
+- **Runtime :** Docker Compose (PHP 8.4 Alpine + MySQL 8.4 + worker Messenger)
 - **Échéance :** mercredi 2 décembre 2026, 22h00 (heure du Maroc)
+
+**État au 2 décembre 2026.** Les cinq niveaux sont livrés et vérifiés sur MySQL 8.4.
+L'application tourne en mode production (`docker compose up`), l'import par lot est asynchrone
+et les livrables sont prêts. Phase en cours : **livraison finale**. Il reste à vérifier
+l'installation neuve, à exporter les traces et à envoyer.
 
 ## Démarrage rapide
 
@@ -54,8 +59,8 @@ Le catalogue `/catalogue` est public ; `/admin` exige `ROLE_BIBLIOTHECAIRE` et `
 
 L'interface est pensée comme un catalogue de bibliothèque : liste de notices, cote visible,
 pastille par site (Centre en bleu, Nord en vert). Les polices **Literata** et **Public Sans**
-sont auto-hébergées dans `assets/fonts/`, sans CDN ni cookie tiers. Pas d'ombre, pas de
-dégradé, pas de carte décorative : la hiérarchie vient de la typographie et des filets.
+sont auto-hébergées dans `assets/fonts/`, sans CDN ni cookie tiers. La hiérarchie vient de la
+typographie et des filets ; ombres, dégradés et cartes décoratives sont absents.
 Les choix sont détaillés dans `docs/DECISIONS.md` §17 ; les jetons et règles d'écran sont
 dans [`docs/DESIGN.md`](docs/DESIGN.md).
 
@@ -186,6 +191,7 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 
 - [`docs/MODELE.md`](docs/MODELE.md) — modèle de données (ERD Mermaid) et justification des choix
 - [`docs/DESIGN.md`](docs/DESIGN.md) — système de design : palette, typographie, composants et règles à suivre
+- [`docs/PARCOURS.md`](docs/PARCOURS.md) — ordre de lecture, réponses aux questions d'entretien, script de démo et checklist de livraison
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — journal daté des décisions (16 entrées), dont les
   réponses aux cinq « Questions à trancher »
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) — état d'avancement pour la session suivante

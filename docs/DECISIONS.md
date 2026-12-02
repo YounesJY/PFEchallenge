@@ -338,7 +338,7 @@ les trois jeux, et `php bin/phpunit` termine à **60 tests / 2463 assertions**, 
 fonctionnels (`CatalogTest`, `MemberPortalTest`) : ils lisent le jeton CSRF dans le formulaire
 rendu, comme un navigateur, et vérifient les effets en base. C'est ce qui a révélé l'erreur
 `queuePosition` : une page qui répond 200 sans réservation active plantait dès qu'il y en avait
-une. Total : 70 tests, 2 510 assertions.
+une. Total à cette étape : 70 tests, 2 510 assertions (le total final figure dans `README.md`).
 
 **Conséquences.** Le niveau 1 n'a plus de réserve : la migration initiale est confirmée par
 la base. Toute modification future du mapping passe par une nouvelle migration, jamais par

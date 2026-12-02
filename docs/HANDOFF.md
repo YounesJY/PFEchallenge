@@ -9,10 +9,12 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 
 | Vérification | Résultat |
 |---|---|
-| `docker compose down -v && docker compose up -d` (volume neuf) | entrypoint : attente DB, migration dev + test, fixtures dev + test, serveur démarré |
+| `docker compose down -v && docker compose up -d` (volume neuf) | entrypoint : attente DB, migrations dev + test (dont `messenger_messages`), fixtures dev + test, caches/assets compilés, `app` saine, `worker` démarré |
 | `doctrine:schema:validate` | mapping correct, schéma **in sync** |
 | `doctrine:migrations:diff` | « No changes detected » |
-| `doctrine:fixtures:load -n` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
+| `doctrine:fixtures:load -n --env=dev` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
+| Import par lot asynchrone | lot de 6 ISBN mis en file, worker : 6 lignes de journal, file vidée |
+| Environnement servi | `APP_ENV=prod`, `APP_DEBUG=0` (pas de barre de debug), assets compilés |
 | `php bin/phpunit` | **77 tests, 2 562 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (61 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
@@ -28,20 +30,28 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 - **Niveau 4** — import Open Library (`/admin/imports`) : `IsbnNormalizer`,
   `OpenLibraryClient`, `OpenLibraryImporter`, journal `import_log` paginé, compteurs et
   filtre par statut ; tests fonctionnels avec client HTTP simulé. Au-delà de cinq ISBN, le
-  lot part dans `messenger_messages` et le worker le traite.
+  lot part dans `messenger_messages`, un worker le consomme (`src/Message/`,
+  `src/MessageHandler/`), la migration `Version20261202140000` crée la file.
 - **Niveau 5** — `docker compose up -d --build` suffit ; `INSTALL.md`, `.env.example`,
   `Dockerfile`, `docker/entrypoint.sh`, `docker/mysql-init.sh`.
 - **Identité visuelle** — Literata + Public Sans auto-hébergées, palette papier gris, encre et
   bleu de tampon, catalogue en liste de notices, pastilles de site, captures Chromium en 1280
-  et 390 px (`docs/DECISIONS.md` §17).
+  et 390 px (`docs/DECISIONS.md` §17). Le système complet (jetons, échelle typographique,
+  composants, règles à éviter) est dans **`docs/DESIGN.md`**.
+- **Production** — `docker compose up` sert l'application en prod (caches et assets compilés,
+  pages d'erreur maison, pas de barre de debug) ; `MEDIATHEQUE_ENV=dev` repasse en
+  développement (`docs/DECISIONS.md` §18).
 
 ## Décisions récentes à connaître
 
 - `docs/DECISIONS.md` §14 (sécurité et produit), §15 (Open Library : propose, ne décide pas),
   §16 (vérification MySQL et corrections de schéma, dont une page `/mon-compte` en erreur dès
-  qu'une réservation active existait).
+  qu'une réservation active existait), §17 (identité visuelle), §18 (prod par défaut et
+  variables `MEDIATHEQUE_*`), §19 (import par lot asynchrone).
 - Les fixtures garantissent au compte `adherent@mediatheque.test` un abonnement valide, un
   prêt en cours et une réservation en attente, pour une démonstration reproductible.
+- Le **worker** consomme la file Doctrine ; il attend que `/health` réponde. Les fixtures se
+  chargent avec `--env=dev` (bundle dev) dans la même base que la prod.
 - La colonne `Copy.condition` s'appelle **`copy_condition`** en base : `condition` est un mot
   réservé MySQL 8.
 - Les dates sont mappées en `date_immutable` pour rester compatibles avec `DateTimeImmutable`.
@@ -65,11 +75,15 @@ place. Pistes si le temps le permet :
 ## Environnement
 
 - Compose v2 via `~/.docker/cli-plugins/docker-compose` (v5.8.1).
+- Node 22.22.2 installé localement dans `~/.local/node` (liens dans `~/.local/bin`) uniquement
+  pour la CLI `npx skills` ; l'application n'en a pas besoin. Compétence de design installée
+  globalement : `~/.agents/skills/frontend-design` (voir `AGENTS.md` §6).
 - L'image `mysql:8.4` a été obtenue blob par blob puis chargée avec `docker load`
   (`/home/unisjy/mysql-image/`), car `docker pull` réinitialisait la connexion.
 - Toutes les commandes PHP passent par Docker : `docker compose exec app …`.
-- Métadonnées Doctrine en cache dans `var/cache/dev` : `cache:clear` après toute modification
-  d'entité ou de configuration.
+- En prod, `docker compose restart app` reconstruit caches et assets. En développement
+  (`MEDIATHEQUE_ENV=dev`), les templates se rechargent seuls ; `cache:clear` après une
+  modification d'entité.
 - La base de test `mediatheque_test` est créée par `docker/mysql-init.sh`, monté dans
   `/docker-entrypoint-initdb.d` (ne s'exécute que sur un volume vierge).
 
@@ -80,5 +94,8 @@ place. Pistes si le temps le permet :
 - `src/Controller/` — `Home`, `Health`, `Security`, `Catalog`, `MemberPortal`, `Admin/*`
 - `templates/` — `base`, `home`, `catalog/`, `portal/`, `security/`, `admin/`
 - `tests/Unit/`, `tests/Integration/`, `tests/Functional/`, `tests/Support/`
-- `migrations/Version20261201230000.php`, `docker/entrypoint.sh`, `docker/mysql-init.sh`
-- `docs/MODELE.md`, `docs/DECISIONS.md`, `INSTALL.md`, `README.md`, `AGENTS.md`
+- `src/Message/`, `src/MessageHandler/`, `src/Service/OpenLibrary*`, `src/Service/IsbnNormalizer.php`
+- `migrations/Version20261201230000.php`, `migrations/Version20261202140000.php`
+- `docker/entrypoint.sh`, `docker/mysql-init.sh`, `docker/router.php`, `compose.yaml`
+- `assets/styles/app.css`, `assets/fonts/`, `templates/`
+- `docs/MODELE.md`, `docs/DESIGN.md`, `docs/DECISIONS.md`, `docs/PARCOURS.md`, `INSTALL.md`, `README.md`, `AGENTS.md`

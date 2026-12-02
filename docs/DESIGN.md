@@ -5,13 +5,13 @@ Il complète `docs/DECISIONS.md` §17 (le pourquoi) : ici, le comment.
 
 ## Intention
 
-L'interface est celle d'un **catalogue de bibliothèque**, pas d'une page de démonstration.
-La référence est la notice imprimée : un titre, un auteur, une cote, une mention de site.
-On en reprend la densité, la hiérarchie et la sobriété. Trois mots d'ordre :
+L'interface suit la logique d'un **catalogue de bibliothèque**. La référence est la notice
+imprimée : un titre, un auteur, une cote, une mention de site. On en reprend la densité, la
+hiérarchie et la sobriété. Trois règles :
 
-1. **Lisible** — le titre et la disponibilité se trouvent en une seconde.
-2. **Factuel** — pas de slogan, pas de grand chiffre décoratif, pas d'emoji.
-3. **Cohérent** — les mêmes composants partout, une seule feuille de style.
+1. **Lisible** : le titre et la disponibilité se trouvent en une seconde.
+2. **Factuel** : pas de slogan, pas de grand chiffre décoratif, pas d'emoji.
+3. **Cohérent** : les mêmes composants partout, une seule feuille de style.
 
 ## Palette
 
@@ -28,8 +28,8 @@ On en reprend la densité, la hiérarchie et la sobriété. Trois mots d'ordre :
 | Vert de site | `#3f6b3a` | pastille « Médiathèque du Nord » |
 | Alerte | `#8d2f23` | erreurs, retards, suspensions |
 
-Les couleurs de site ne sont pas décoratives : elles identifient un site dans les listes, les
-stocks et les tableaux. Ne pas les utiliser comme accents génériques.
+Les couleurs de site identifient un site dans les listes, les stocks et les tableaux. Elles
+restent réservées à cet usage.
 
 ## Typographie
 
