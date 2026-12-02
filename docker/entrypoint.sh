@@ -45,7 +45,9 @@ if [ -f bin/console ]; then
         wait_for_db
         rows=$(count_rows)
         if [ "${rows:-0}" = "0" ]; then
-            php bin/console doctrine:fixtures:load -n --no-interaction \
+            # Les fixtures viennent d'un bundle dev : on charge avec le noyau dev
+            # (même DATABASE_URL), sans quoi la commande n'existe pas en prod.
+            php bin/console doctrine:fixtures:load -n --env=dev --no-interaction \
                 || echo "[entrypoint] fixtures skipped (see logs above)" >&2
         else
             echo "[entrypoint] fixtures déjà chargées ($rows site(s)), rien à faire"

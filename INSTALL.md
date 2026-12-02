@@ -41,6 +41,10 @@ Le point d'entrée du conteneur `app` :
 6. en mode `prod`, vide et reconstruit les caches puis compile les assets AssetMapper ;
 7. lance le serveur PHP intégré sur `0.0.0.0:8000`.
 
+La pile comprend trois conteneurs : `app` (serveur PHP), `db` (MySQL) et `worker`
+(`messenger:consume`, pour les imports par lot). Le worker attend que `/health` réponde avant
+de consommer.
+
 L'application démarre en **production** par défaut : pas de barre de debug, pages d'erreur
 françaises, assets servis comme fichiers statiques. Pour développer :
 
@@ -136,6 +140,7 @@ docker compose up -d --build
 | Port 8000 occupé | autre service local | changer `APP_PORT` dans `.env.local` |
 | Première construction très lente | téléchargement des images | relancer `docker compose up -d --build` (les couches sont en cache) |
 | `Access denied … mediatheque_test` | volume MySQL antérieur à `docker/mysql-init.sh` | `docker compose down -v` puis `up`, ou créer la base à la main (voir ci-dessous) |
+| Les imports par lot restent en attente | worker arrêté | `docker compose logs worker`, `docker compose restart worker` |
 
 Créer la base de test sur un volume existant :
 

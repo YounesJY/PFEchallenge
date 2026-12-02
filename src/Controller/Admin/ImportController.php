@@ -4,17 +4,25 @@ namespace App\Controller\Admin;
 
 use App\Enum\ImportStatus;
 use App\Form\ImportRequestType;
+use App\Message\ImportIsbnBatch;
 use App\Repository\ImportLogRepository;
 use App\Service\OpenLibraryImporter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/admin/imports')]
 final class ImportController extends AbstractController
 {
     use PaginatesAdminList;
+
+    /** Au-delà, le lot part en file d'attente plutôt que dans la requête. */
+    private const ASYNC_THRESHOLD = 5;
+
+    /** Taille d'un message : un worker ne traite pas 200 ISBN d'un coup. */
+    private const CHUNK_SIZE = 25;
 
     #[Route(name: 'app_import_index', methods: ['GET'])]
     public function index(ImportLogRepository $repository, Request $request): Response
@@ -34,13 +42,29 @@ final class ImportController extends AbstractController
     }
 
     #[Route('/new', name: 'app_import_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, OpenLibraryImporter $importer): Response
+    public function new(Request $request, OpenLibraryImporter $importer, MessageBusInterface $bus): Response
     {
         $form = $this->createForm(ImportRequestType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $logs = $importer->importMany((string) $form->get('isbns')->getData(), $this->getUser());
+            $raw = (string) $form->get('isbns')->getData();
+            $isbns = preg_split('/[\s,;]+/', $raw, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+
+            if (\count($isbns) > self::ASYNC_THRESHOLD) {
+                foreach (array_chunk($isbns, self::CHUNK_SIZE) as $chunk) {
+                    $bus->dispatch(new ImportIsbnBatch(array_values($chunk), $this->getUser()?->getId()));
+                }
+
+                $this->addFlash(
+                    'success',
+                    sprintf('%d ISBN mis en file d’attente. Le journal se remplit au fur et à mesure.', \count($isbns))
+                );
+
+                return $this->redirectToRoute('app_import_index', [], Response::HTTP_SEE_OTHER);
+            }
+
+            $logs = $importer->importMany($raw, $this->getUser());
 
             $counts = [];
             foreach ($logs as $log) {

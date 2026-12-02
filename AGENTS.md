@@ -53,6 +53,7 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
 - Ad-hoc SQL: `docker compose exec app php bin/console dbal:run-sql "SELECT …"` (`doctrine:query:sql` does not exist in this DoctrineBundle).
 - Run tests: `docker compose exec app php bin/phpunit` (suites `tests/Unit` and `tests/Integration` need no database; `tests/Functional` uses `mediatheque_test`).
+- Worker (async imports): `docker compose logs -f worker`; restart with `docker compose restart worker`.
 - Composer: `docker compose exec app composer require <pkg>`
 - Fresh-install check (Level 5): `docker compose down -v && docker compose up -d --build`
 - Export AI trace (sanitized): `opencode session export <session-id> --sanitize`
@@ -79,7 +80,7 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 
 ## IMPORTANT NOTES
 
-- Status: **all levels delivered and verified on MySQL 8.4** — 75 tests / 2 540 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 77 tests / 2 562 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
 - MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The development uplink is ~40 KB/s: avoid pulling large images or rebuilding without cache.
 - Keep this file accurate and under 150 lines as `compose.yaml` and scripts solidify.

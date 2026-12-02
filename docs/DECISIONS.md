@@ -418,3 +418,42 @@ page d'exception de développement. Difficile de présenter cela comme un produi
 debug, avec les polices et les pages d'erreur maison. En production, toute modification de
 template exige un redémarrage du conteneur (`docker compose restart app`) ; c'est documenté
 dans `README.md` et `INSTALL.md`. Le mode développement reste disponible en une variable.
+
+## 19. 2026-12-02 — Import par lot asynchrone quand la file le justifie
+
+**Contexte.** Le niveau 4 demande l'import « à l'unité et par lot ». Jusqu'ici, un lot était
+traité en série dans la requête HTTP : au-delà de quelques dizaines d'ISBN, le bibliothécaire
+attendait devant une page blanche, et un timeout aurait laissé un import à moitié fait sans
+moyen de savoir où il s'était arrêté.
+
+**Décision.**
+
+1. **Seuil explicite.** Jusqu'à **cinq ISBN**, l'import reste synchrone : la réponse est
+   immédiate et le résumé s'affiche. Au-delà, la requête ne fait que **mettre en file** et
+   rend la main avec un message clair.
+2. **Un seul importeur.** Le handler appelle `OpenLibraryImporter::importMany()`, exactement
+   comme le mode synchrone : les règles (catalogue prioritaire, notice partielle, journal,
+   transaction par ISBN) ne sont pas dupliquées.
+3. **Transport Doctrine**, déjà présent dans le projet (`symfony/doctrine-messenger`) : la file
+   vit dans la table `messenger_messages`, créée par une migration versionnée. `auto_setup` est
+   désactivé partout pour que le schéma reste maîtrisé par les migrations, et non par le
+   transport au démarrage.
+4. **Worker dédié** dans `compose.yaml` : même image, même code, même base, mais un entrypoint
+   `messenger:consume async --time-limit=3600` et `restart: unless-stopped`. Il attend que
+   l'application soit **saine** (`/health`) pour ne pas consommer avant la migration.
+5. **Messages découpés** : un message porte au plus 25 ISBN, pour qu'un échec ne fasse pas
+   perdre tout le lot et que les reprises restent lisibles.
+6. **Pas de nouvelle interface** : le journal existant montre les lignes arriver au fur et à
+   mesure, avec l'auteur de l'import. Le formulaire indique simplement ce qui se passe au-delà
+   de cinq ISBN.
+
+**Alternatives écartées.** Tout passer en asynchrone (un import unitaire doit rester immédiat) ;
+un cron qui scrute une table maison (Messenger est déjà là) ; un worker dans le conteneur de
+l'application (un redémarrage du serveur tuerait le traitement en cours) ; `auto_setup=1`
+(le schéma changerait sans migration).
+
+**Conséquences.** `docker compose up` lance trois services : `app`, `db`, `worker`. Le worker
+reprend les messages après un redémarrage, et la file se vide toute seule. En test, le même
+transport Doctrine est utilisé : le test vérifie qu'un lot de six ISBN laisse une ligne dans
+`messenger_messages` et aucune écriture au catalogue, puis exécute le handler et vérifie les
+six journaux. Total : 77 tests, 2 562 assertions.

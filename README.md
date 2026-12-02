@@ -70,7 +70,7 @@ Les choix sont détaillés dans `docs/DECISIONS.md` §17.
 
 Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions),
 `schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
-`php bin/phpunit` → **75 tests, 2 540 assertions, aucun échec**. Le détail des écarts corrigés
+`php bin/phpunit` → **77 tests, 2 562 assertions, aucun échec**. Le détail des écarts corrigés
 à cette occasion est en `docs/DECISIONS.md` §16.
 
 ## Ce que fait l'application
@@ -123,6 +123,11 @@ année, pages, couverture, clés édition/œuvre). `OpenLibraryImporter` appliqu
 | notice complète | `IMPORTED` | œuvre + édition + auteurs |
 | réseau indisponible | `ERROR` | le back-office continue |
 
+Au-delà de cinq ISBN, le formulaire ne traite plus le lot dans la requête : il le met en file
+d'attente (Messenger, transport Doctrine) et le **worker** le consomme. Le journal se remplit au
+fur et à mesure, avec l'auteur de l'import ; `docker compose up` démarre l'application, la base
+et le worker.
+
 ## Règles métier (niveau 2)
 
 Toutes dans `src/Service/`, jamais dans les contrôleurs ni les gabarits ; chaque transition
@@ -147,7 +152,7 @@ connexion, quel que soit le tirage aléatoire des autres fiches.
 ## Tests
 
 ```bash
-docker compose exec app php bin/phpunit                        # tout (75 tests)
+docker compose exec app php bin/phpunit                        # tout (77 tests)
 docker compose exec app php bin/phpunit tests/Unit             # sans base
 docker compose exec app php bin/phpunit tests/Integration      # fixtures en mémoire, sans base
 docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test

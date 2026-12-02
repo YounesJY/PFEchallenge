@@ -19,6 +19,10 @@
                 <div class="card-body">
                     {{ form_start(form) }}
                         {{ form_row(form.isbns) }}
+                        <p class="form-text mb-0">
+                            Les lots de plus de cinq ISBN partent en file d’attente : le worker les traite
+                            en arrière-plan et le journal se remplit au fur et à mesure.
+                        </p>
                         <div class="d-flex gap-2 mt-3">
                             <button class="btn btn-primary">Lancer l’import</button>
                             <a class="btn btn-link" href="{{ path('app_import_index') }}">Annuler</a>
