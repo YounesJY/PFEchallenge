@@ -74,6 +74,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
   - `frontend-design` — installed globally in `~/.agents/skills/frontend-design`. Use it for any new screen or redesign; pair it with `docs/DESIGN.md` (tokens, type, components) and `docs/DECISIONS.md` §17.
   - `no-ai-slop` — writing and editing (docs, UI copy).
   - Install more with `npx skills add <package> -g -a opencode`. Node 22 is installed locally in `~/.local/node` (linked in `~/.local/bin`) **only** for this CLI; the app needs no Node.
+- **Browser QA (Chrome DevTools MCP):** configured globally in `~/.config/opencode/opencode.json` (`opencode mcp list`, `opencode reload`), launched with the system Chromium (`--executablePath /usr/bin/chromium`, headless, isolated, no sandbox). Use it to test real JS (stateless CSRF forms), the mobile menu, console/network errors and Lighthouse before a release.
 
 ## 7. Hard Rules (Non-Negotiable)
 
@@ -85,7 +86,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
 
 ## IMPORTANT NOTES
 
-- Status: **all levels delivered and verified on MySQL 8.4** — 77 tests / 2 562 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 77 tests / 2 563 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
 - MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The demo now serves **prod** (`MEDIATHEQUE_ENV=prod`, no debug toolbar); see §18 for the variables and the AssetMapper compile step.
 - Interface: Literata + Public Sans self-hosted, cool paper/ink/stamp-blue, catalogue as record rows, site-colour dots. The rules are in `docs/DESIGN.md`; the rationale in `docs/DECISIONS.md` §17. UI work should start by loading the `frontend-design` skill.

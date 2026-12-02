@@ -75,10 +75,14 @@ dans [`docs/DESIGN.md`](docs/DESIGN.md).
 | 4 — API externe | livré | import Open Library par ISBN, unitaire et par lot, notices incomplètes et conflits |
 | 5 — Livrer | livré | `docker compose up` seul, migrations/fixtures automatiques, `INSTALL.md` |
 
-Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions pour le socle, puis la table de file),
-`schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
-`php bin/phpunit` → **77 tests, 2 562 assertions, aucun échec**. Le détail des écarts corrigés
-à cette occasion est en `docs/DECISIONS.md` §16.
+Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions pour le socle,
+puis la table de file), `schema:validate` (« in sync »), `migrations:diff` (« no changes »),
+`fixtures:load`, `php bin/phpunit` → **77 tests, 2 563 assertions, aucun échec**. Le détail des
+écarts corrigés à cette occasion est en `docs/DECISIONS.md` §16.
+
+Parcours navigateur réel (Chrome DevTools MCP) : connexion avec CSRF JavaScript, prolongation,
+réservation, menu mobile, back-office et journal d'imports, sans message console. Lighthouse
+sur `/catalogue` : accessibilité 100, bonnes pratiques 100, SEO 100.
 
 ## Ce que fait l'application
 

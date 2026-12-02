@@ -96,6 +96,7 @@ Règles :
 - Focus visible : `outline: 2px solid #1f4e79`, décalage 2 px (`:focus-visible`).
 - Aucune animation automatique ; le menu mobile est un simple basculement de classe.
 - Cibles tactiles ≥ 32 px, tableaux lisibles à 390 px (défilement horizontal contenu).
+- Audit Lighthouse (desktop, `/catalogue`) : accessibilité 100, bonnes pratiques 100, SEO 100.
 
 ## Fichiers et vérification
 

@@ -15,9 +15,11 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 | `doctrine:fixtures:load -n --env=dev` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
 | Import par lot asynchrone | lot de 6 ISBN mis en file, worker : 6 lignes de journal, file vidée (vérifié à la main via HTTP ; le test fonctionnel appelle le handler) |
 | Environnement servi | `APP_ENV=prod`, `APP_DEBUG=0` (pas de barre de debug), assets compilés |
-| `php bin/phpunit` | **77 tests, 2 562 assertions, 0 échec** |
+| `php bin/phpunit` | **77 tests, 2 563 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (64 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
+| Navigateur réel (Chrome DevTools MCP) | connexion adhérent avec CSRF JS, prolongation, réservation, menu mobile à 390 px, connexion bibliothécaire, tableau de bord, journal d'imports, 404 ; aucun message console |
+| Lighthouse (desktop, `/catalogue`) | accessibilité 100, bonnes pratiques 100, SEO 100, 51 audits passés |
 
 ## Ce qui est livré
 

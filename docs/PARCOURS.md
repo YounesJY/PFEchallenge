@@ -206,7 +206,7 @@ docker compose exec app php bin/console lint:twig templates/
 docker compose exec app php bin/console lint:container
 ```
 
-Attendu : schéma en synchro, deux migrations exécutées, 77 tests et 2 562 assertions sans
+Attendu : schéma en synchro, deux migrations exécutées, 77 tests et 2 563 assertions sans
 échec, lint vert.
 
 Dans le navigateur :

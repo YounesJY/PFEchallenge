@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ work.title }} — Catalogue{% endblock %}
+{% block meta_description %}{{ work.title }}{% if work.contributions|length %} de {{ work.contributions|first.contributor.displayName }}{% endif %} : disponibilité et réservation dans le réseau des médiathèques.{% endblock %}
 
 {% block body %}
     <p class="crumb">

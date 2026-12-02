@@ -459,4 +459,4 @@ La table `messenger_messages` n'est pas mappée par l'ORM ; `doctrine:schema:val
 reprend les messages après un redémarrage, et la file se vide toute seule. En test, le même
 transport Doctrine est utilisé : le test vérifie qu'un lot de six ISBN laisse une ligne dans
 `messenger_messages` et aucune écriture au catalogue, puis exécute le handler et vérifie les
-six journaux. Total : 77 tests, 2 562 assertions.
+six journaux. Total : 77 tests, 2 563 assertions.
