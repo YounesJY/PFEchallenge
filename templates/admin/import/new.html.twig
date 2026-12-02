@@ -1,0 +1,45 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block admin_title %}Importer des ISBN{% endblock %}
+
+{% block admin_body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Importer depuis Open Library</h1>
+            <p class="text-body-secondary small mb-0">
+                Open Library propose, le catalogue décide. L’ISBN-13 est la seule clé de rapprochement.
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_import_index') }}">Journal des imports</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    {{ form_start(form) }}
+                        {{ form_row(form.isbns) }}
+                        <div class="d-flex gap-2 mt-3">
+                            <button class="btn btn-primary">Lancer l’import</button>
+                            <a class="btn btn-link" href="{{ path('app_import_index') }}">Annuler</a>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header fw-semibold">Ce que fait l’import</div>
+                <div class="card-body small">
+                    <ul class="mb-0 ps-3">
+                        <li>Un ISBN-10 est converti en ISBN-13 ; une clé de contrôle fausse est refusée.</li>
+                        <li>Titre, auteurs, éditeur, année, pages et couverture sont récupérés en une requête.</li>
+                        <li>Une édition déjà présente est signalée en <span class="badge text-bg-info">Conflit</span> et laissée intacte.</li>
+                        <li>Une notice incomplète est créée avec le drapeau « à vérifier » et les champs manquants.</li>
+                        <li>Si le réseau est indisponible, la tentative est journalisée sans bloquer le back-office.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
