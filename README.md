@@ -52,7 +52,7 @@ Le catalogue `/catalogue` est public ; `/admin` exige `ROLE_BIBLIOTHECAIRE` et `
 
 Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions),
 `schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
-`php bin/phpunit` → **60 tests, 2 463 assertions, aucun échec**. Le détail des écarts corrigés
+`php bin/phpunit` → **70 tests, 2 510 assertions, aucun échec**. Le détail des écarts corrigés
 à cette occasion est en `docs/DECISIONS.md` §16.
 
 ## Ce que fait l'application
@@ -122,10 +122,14 @@ d'état est transactionnelle et lève `DomainRuleException` avec un message fran
 
 Montants : enregistrés à titre informatif, aucun encaissement (voir `docs/DECISIONS.md` §13).
 
+Le compte `adherent@mediatheque.test` reçoit des fixtures un prêt en cours et une réservation
+en attente, avec un abonnement valide : l'espace adhérent est démontrable dès la première
+connexion, quel que soit le tirage aléatoire des autres fiches.
+
 ## Tests
 
 ```bash
-docker compose exec app php bin/phpunit                        # tout (60 tests)
+docker compose exec app php bin/phpunit                        # tout (70 tests)
 docker compose exec app php bin/phpunit tests/Unit             # sans base
 docker compose exec app php bin/phpunit tests/Integration      # fixtures en mémoire, sans base
 docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test
@@ -140,8 +144,10 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
   obligatoire n'est vide, qu'aucune chaîne ne dépasse sa colonne et qu'aucune unicité n'est
   violée.
 - `tests/Functional/` — accueil, `/health`, chaque écran du back-office (connecté en
-  bibliothécaire), redirection des visiteurs anonymes, et le parcours complet prêt → retour →
-  file FIFO → suspension → prolongation bloquée → transfert.
+  bibliothécaire), catalogue public (recherche, fiche, refus d'un visiteur anonyme,
+  réservation d'un adhérent), espace adhérent (prêt, prolongation, annulation, refus d'un
+  prêt qui n'est pas le sien) et parcours complet prêt → retour → file FIFO → suspension →
+  prolongation bloquée → transfert.
 
 ## Documentation
 

@@ -13,7 +13,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 | `doctrine:schema:validate` | mapping correct, schéma **in sync** |
 | `doctrine:migrations:diff` | « No changes detected » |
 | `doctrine:fixtures:load -n` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
-| `php bin/phpunit` | **60 tests, 2 463 assertions, 0 échec** |
+| `php bin/phpunit` | **70 tests, 2 510 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (61 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
 
@@ -33,7 +33,10 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 ## Décisions récentes à connaître
 
 - `docs/DECISIONS.md` §14 (sécurité et produit), §15 (Open Library : propose, ne décide pas),
-  §16 (vérification MySQL et corrections de schéma).
+  §16 (vérification MySQL et corrections de schéma, dont une page `/mon-compte` en erreur dès
+  qu'une réservation active existait).
+- Les fixtures garantissent au compte `adherent@mediatheque.test` un abonnement valide, un
+  prêt en cours et une réservation en attente, pour une démonstration reproductible.
 - La colonne `Copy.condition` s'appelle **`copy_condition`** en base : `condition` est un mot
   réservé MySQL 8.
 - Les dates sont mappées en `date_immutable` pour rester compatibles avec `DateTimeImmutable`.
@@ -45,14 +48,11 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 
 ## Reste à faire (qualité, pas fonctionnalité)
 
-1. **Couverture** : ajouter des tests fonctionnels pour `/catalogue` (recherche, filtres,
-   réservation) et `/mon-compte` (prolongation, annulation). Le parcours prêt/retour est déjà
-   couvert par `LendingWorkflowTest`.
-2. **Import en masse** : le lot est traité en série dans la requête HTTP ; au-delà de quelques
+1. **Import en masse** : le lot est traité en série dans la requête HTTP ; au-delà de quelques
    dizaines d'ISBN, passer par un message asynchrone (le Messenger n'est pas installé).
-3. **Pagination du journal d'import** : `ImportLogRepository` renvoie aujourd'hui les 50
+2. **Pagination du journal d'import** : `ImportLogRepository` renvoie aujourd'hui les 50
    dernières tentatives.
-4. **Livrables externes** : note de concept PDF (1 page) et archive ZIP des traces IA
+3. **Livrables externes** : note de concept PDF (1 page) et archive ZIP des traces IA
    (`opencode session export <session-id> --sanitize`).
 
 ## Environnement

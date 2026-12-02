@@ -328,6 +328,14 @@ les trois jeux, et `php bin/phpunit` termine à **60 tests / 2463 assertions**, 
 | « abonnement expiré » pour un suspendu | `isSubscriptionValidAt()` confondait statut et dates | la méthode ne contrôle plus que les dates |
 | commande `doctrine:query:sql` inconnue | renommée dans DoctrineBundle récent | `dbal:run-sql` (entrypoint inclus) |
 | `Access denied ... mediatheque_test` | base de test non créée pour l'utilisateur applicatif | `docker/mysql-init.sh` monté dans `docker-entrypoint-initdb.d` |
+| `/mon-compte` en erreur 500 dès qu'une réservation active existait | `queuePosition()` appelé sur le `ReservationRepository` | le contrôleur injecte `ReservationService` |
+| compte de démonstration parfois inutilisable | dates d'abonnement tirées au hasard, suspension possible, prêt en retard | dates figées, pénalités annulées, un prêt en cours et une réservation en attente garantis |
+
+**Couverture ajoutée après coup.** Les deux écrans publics ont désormais leurs tests
+fonctionnels (`CatalogTest`, `MemberPortalTest`) : ils lisent le jeton CSRF dans le formulaire
+rendu, comme un navigateur, et vérifient les effets en base. C'est ce qui a révélé l'erreur
+`queuePosition` : une page qui répond 200 sans réservation active plantait dès qu'il y en avait
+une. Total : 70 tests, 2 510 assertions.
 
 **Conséquences.** Le niveau 1 n'a plus de réserve : la migration initiale est confirmée par
 la base. Toute modification future du mapping passe par une nouvelle migration, jamais par
