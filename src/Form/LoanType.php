@@ -25,16 +25,21 @@ final class LoanType extends AbstractType
                 'class' => Copy::class,
                 'label' => 'Exemplaire',
                 'choice_label' => static fn (Copy $copy): string => sprintf(
-                    '%s — %s',
+                    '%s — %s%s',
                     (string) $copy->getInventoryCode(),
-                    (string) $copy->getEdition()?->getWork()?->getTitle()
+                    (string) $copy->getEdition()?->getWork()?->getTitle(),
+                    CopyStatus::ON_HOLD === $copy->getStatus() ? ' (mis de côté)' : ''
                 ),
                 'query_builder' => static fn (CopyRepository $repository) => $repository->createQueryBuilder('c')
-                    ->andWhere('c.status = :status')
+                    // Les exemplaires mis de côté pour une réservation prête
+                    // doivent pouvoir être prêtés à leur réservataire ; le
+                    // service vérifie ensuite qu'ils appartiennent bien à
+                    // l'adhérent sélectionné.
+                    ->andWhere('c.status IN (:statuses)')
                     ->andWhere('c.isLoanable = true')
-                    ->setParameter('status', CopyStatus::AVAILABLE->value)
+                    ->setParameter('statuses', [CopyStatus::AVAILABLE->value, CopyStatus::ON_HOLD->value])
                     ->orderBy('c.inventoryCode', 'ASC'),
-                'placeholder' => 'Choisir un exemplaire disponible',
+                'placeholder' => 'Choisir un exemplaire',
             ])
             ->add('member', EntityType::class, [
                 'class' => Member::class,

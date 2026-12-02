@@ -6,6 +6,7 @@ use App\Entity\Member;
 use App\Entity\Reservation;
 use App\Entity\Work;
 use App\Enum\ReservationStatus;
+use App\Enum\TransferStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
@@ -65,8 +66,15 @@ class ReservationRepository extends ServiceEntityRepository
         $reservation = $this->createQueryBuilder('r')
             ->where('r.work = :work')
             ->andWhere('r.status = :status')
+            // Une réservation dont un transfert est déjà ouvert ne doit pas
+            // recevoir un second exemplaire : on passe au suivant dans la file.
+            ->andWhere('NOT EXISTS (
+                SELECT t.id FROM App\Entity\Transfer t
+                WHERE t.reservation = r AND t.status IN (:openTransferStatuses)
+            )')
             ->setParameter('work', $work)
             ->setParameter('status', ReservationStatus::PENDING->value)
+            ->setParameter('openTransferStatuses', [TransferStatus::REQUESTED->value, TransferStatus::IN_TRANSIT->value])
             ->orderBy('r.requestedAt', 'ASC')
             ->addOrderBy('r.id', 'ASC')
             ->setMaxResults(1)

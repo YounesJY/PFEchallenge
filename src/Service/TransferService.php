@@ -11,6 +11,7 @@ use App\Enum\CopyStatus;
 use App\Enum\ReservationStatus;
 use App\Enum\TransferReason;
 use App\Enum\TransferStatus;
+use App\Repository\LoanRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,8 +22,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class TransferService
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly LoanRepository $loans,
+    ) {
     }
 
     public function request(
@@ -67,6 +70,10 @@ final class TransferService
                 ->setRequestedByMember($requestedBy)
                 ->setRequestedAt($now);
 
+            // La copie est réservée au transfert : elle ne peut plus être
+            // prêtée entre la demande et l'expédition.
+            $copy->setStatus(CopyStatus::ALLOCATED);
+
             $this->entityManager->persist($transfer);
 
             return $transfer;
@@ -80,8 +87,17 @@ final class TransferService
                 throw new DomainRuleException('Seul un transfert demandé peut être expédié.');
             }
 
+            $copy = $transfer->getCopy() ?? throw new DomainRuleException('Transfert sans exemplaire.');
+            if (CopyStatus::ALLOCATED !== $copy->getStatus()) {
+                throw new DomainRuleException('Cet exemplaire n’est pas réservé à ce transfert.');
+            }
+
+            if (null !== $this->loans->findActiveForCopy($copy)) {
+                throw new DomainRuleException('Un exemplaire emprunté ne peut pas être expédié.');
+            }
+
             $transfer->setStatus(TransferStatus::IN_TRANSIT);
-            $transfer->getCopy()?->setStatus(CopyStatus::IN_TRANSIT);
+            $copy->setStatus(CopyStatus::IN_TRANSIT);
 
             return $transfer;
         });
@@ -128,7 +144,7 @@ final class TransferService
             }
 
             $copy = $transfer->getCopy();
-            if (null !== $copy && CopyStatus::IN_TRANSIT === $copy->getStatus()) {
+            if (null !== $copy && \in_array($copy->getStatus(), [CopyStatus::ALLOCATED, CopyStatus::IN_TRANSIT], true)) {
                 $copy->setStatus(CopyStatus::AVAILABLE);
             }
 

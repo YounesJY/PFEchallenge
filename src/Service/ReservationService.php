@@ -148,38 +148,42 @@ final class ReservationService
      */
     public function promoteNext(?Work $work, Copy $copy, \DateTimeImmutable $now): ?Reservation
     {
-        if (null === $work) {
-            return null;
-        }
+        // Le verrou pessimiste de la file exige une transaction : la méthode
+        // reste appelable seule (tests, scripts) comme depuis un retour.
+        return $this->entityManager->wrapInTransaction(function () use ($work, $copy, $now): ?Reservation {
+            if (null === $work) {
+                return null;
+            }
 
-        $reservation = $this->reservations->findNextPendingForWork($work);
-        if (null === $reservation) {
-            return null;
-        }
+            $reservation = $this->reservations->findNextPendingForWork($work);
+            if (null === $reservation) {
+                return null;
+            }
 
-        if ($reservation->getPickupSite() !== $copy->getSite()) {
-            $this->transfers->request(
-                $copy,
-                $reservation->getPickupSite() ?? throw new DomainRuleException('Réservation sans site de retrait.'),
-                \App\Enum\TransferReason::RESERVATION_HOLD,
-                $reservation,
-                $reservation->getMember(),
-                $now
-            );
+            if ($reservation->getPickupSite() !== $copy->getSite()) {
+                $this->transfers->request(
+                    $copy,
+                    $reservation->getPickupSite() ?? throw new DomainRuleException('Réservation sans site de retrait.'),
+                    \App\Enum\TransferReason::RESERVATION_HOLD,
+                    $reservation,
+                    $reservation->getMember(),
+                    $now
+                );
+
+                return $reservation;
+            }
+
+            $reservation
+                ->setStatus(ReservationStatus::READY)
+                ->setCopy($copy)
+                ->setReadyAt($now)
+                ->setHoldsUntil($now->modify(sprintf('+%d days', Reservation::HOLD_DAYS)))
+                ->setNotifiedAt($now);
+
+            $copy->setStatus(CopyStatus::ON_HOLD);
 
             return $reservation;
-        }
-
-        $reservation
-            ->setStatus(ReservationStatus::READY)
-            ->setCopy($copy)
-            ->setReadyAt($now)
-            ->setHoldsUntil($now->modify(sprintf('+%d days', Reservation::HOLD_DAYS)))
-            ->setNotifiedAt($now);
-
-        $copy->setStatus(CopyStatus::ON_HOLD);
-
-        return $reservation;
+        });
     }
 
     public function queuePosition(Reservation $reservation): int

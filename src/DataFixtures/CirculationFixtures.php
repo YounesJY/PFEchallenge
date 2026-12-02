@@ -430,8 +430,10 @@ final class CirculationFixtures extends Fixture implements DependentFixtureInter
 
                 switch ($status) {
                     case TransferStatus::IN_TRANSIT:
-                    case TransferStatus::REQUESTED:
                         $copy->setStatus(CopyStatus::IN_TRANSIT);
+                        break;
+                    case TransferStatus::REQUESTED:
+                        $copy->setStatus(CopyStatus::ALLOCATED);
                         break;
                     case TransferStatus::RECEIVED:
                         $transfer->setReceivedAt($this->randomDate(mt_rand(1, 20)));

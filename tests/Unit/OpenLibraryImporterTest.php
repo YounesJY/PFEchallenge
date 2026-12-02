@@ -14,6 +14,7 @@ use App\Repository\EditionRepository;
 use App\Repository\WorkRepository;
 use App\Service\OpenLibraryClient;
 use App\Service\OpenLibraryImporter;
+use App\Service\OpenLibraryUnavailableException;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -109,6 +110,17 @@ final class OpenLibraryImporterTest extends TestCase
         $contributor = $this->persistedOf(Contributor::class)[0];
         self::assertSame('Roald', $contributor->getFirstName());
         self::assertSame('Dahl', $contributor->getLastName());
+    }
+
+    public function testAnOutageIsLoggedAsErrorNotAsNotFound(): void
+    {
+        $client = $this->createMock(OpenLibraryClient::class);
+        $client->method('fetch')->willThrowException(new OpenLibraryUnavailableException('down'));
+
+        $log = $this->importer($client)->import('9780140328721');
+
+        self::assertSame(ImportStatus::ERROR, $log->getStatus());
+        self::assertSame([$log], $this->persisted);
     }
 
     public function testAPartialNoticeIsImportedForReview(): void

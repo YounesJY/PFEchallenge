@@ -127,20 +127,24 @@ final class LoanServiceTest extends TestCase
         self::assertSame('2026-12-30 10:00:00', $loan->getDueAt()?->format('Y-m-d H:i:s'));
     }
 
-    public function testBorrowHonoursAReadyReservation(): void
+    public function testBorrowHonoursAReadyReservationWithItsHeldCopy(): void
     {
+        $copy = $this->copy();
+        $copy->setStatus(CopyStatus::ON_HOLD);
         $reservation = (new Reservation())
             ->setStatus(ReservationStatus::READY)
+            ->setCopy($copy)
             ->setRequestedAt($this->now()->modify('-2 days'));
 
         $reservations = $this->createMock(ReservationRepository::class);
         $reservations->method('findReadyForMemberAndWork')->willReturn($reservation);
         $service = $this->service(activeLoans: 0, reservations: $reservations);
 
-        $loan = $service->borrow($this->copy(), $this->member(), null, $this->now());
+        $loan = $service->borrow($copy, $this->member(), null, $this->now());
 
         self::assertSame($reservation, $loan->getReservation());
         self::assertSame(ReservationStatus::FULFILLED, $reservation->getStatus());
+        self::assertSame($copy, $reservation->getCopy());
     }
 
     private function service(

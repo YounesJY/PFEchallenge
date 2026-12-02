@@ -81,7 +81,14 @@ final class OpenLibraryImporter
                     ->setMessage('Le catalogue fait foi : cette édition est déjà présente, rien n’a été modifié.'));
             }
 
-            $metadata = $this->client->fetch($isbn13);
+            try {
+                $metadata = $this->client->fetch($isbn13);
+            } catch (OpenLibraryUnavailableException) {
+                return $this->save($log
+                    ->setStatus(ImportStatus::ERROR)
+                    ->setMessage('Open Library est indisponible : réessayez dans un instant.'));
+            }
+
             if (null === $metadata) {
                 return $this->save($log
                     ->setStatus(ImportStatus::NOT_FOUND)

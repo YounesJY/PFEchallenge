@@ -43,7 +43,7 @@ final class EnumLabelsTest extends TestCase
             }
         }
 
-        self::assertCount(7, CopyStatus::cases());
+        self::assertCount(8, CopyStatus::cases());
         self::assertCount(5, ReservationStatus::cases());
     }
 }

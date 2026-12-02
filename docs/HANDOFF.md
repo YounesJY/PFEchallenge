@@ -15,7 +15,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 | `doctrine:fixtures:load -n --env=dev` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
 | Import par lot asynchrone | lot de 6 ISBN mis en file, worker : 6 lignes de journal, file vidée (vérifié à la main via HTTP ; le test fonctionnel appelle le handler) |
 | Environnement servi | `APP_ENV=prod`, `APP_DEBUG=0` (pas de barre de debug), assets compilés |
-| `php bin/phpunit` | **77 tests, 2 563 assertions, 0 échec** |
+| `php bin/phpunit` | **87 tests, 2 592 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (64 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
 | Navigateur réel (Chrome DevTools MCP) | connexion adhérent avec CSRF JS, prolongation, réservation, menu mobile à 390 px, connexion bibliothécaire, tableau de bord, journal d'imports, 404 ; aucun message console |
@@ -34,7 +34,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
   `OpenLibraryClient`, `OpenLibraryImporter`, journal `import_log` paginé, compteurs et
   filtre par statut ; tests fonctionnels avec client HTTP simulé. Au-delà de cinq ISBN, le
   lot part dans `messenger_messages`, un worker le consomme (`src/Message/`,
-  `src/MessageHandler/`), la migration `Version20261202140000` crée la file.
+  `src/MessageHandler/`), la migration initiale crée la table de file.
 - **Niveau 5** — `docker compose up -d --build` suffit ; `INSTALL.md`, `.env.example`,
   `Dockerfile`, `docker/entrypoint.sh`, `docker/mysql-init.sh`.
 - **Identité visuelle** — Literata + Public Sans auto-hébergées, palette papier gris, encre et
@@ -100,7 +100,7 @@ place. Pistes si le temps le permet :
 - `templates/` — `base`, `home`, `catalog/`, `portal/`, `security/`, `admin/`
 - `tests/Unit/`, `tests/Integration/`, `tests/Functional/`, `tests/Support/`
 - `src/Message/`, `src/MessageHandler/`, `src/Service/OpenLibrary*`, `src/Service/IsbnNormalizer.php`
-- `migrations/Version20261201230000.php`, `migrations/Version20261202140000.php`
+- `migrations/Version20261201230000.php` (schéma + table de file Messenger)
 - `docker/entrypoint.sh`, `docker/mysql-init.sh`, `docker/router.php`, `compose.yaml`
 - `assets/styles/app.css`, `assets/fonts/`, `templates/`
 - `docs/screenshots/` — captures desktop et mobile (1280 px et 390 px)

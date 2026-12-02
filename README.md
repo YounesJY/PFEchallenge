@@ -97,7 +97,7 @@ Captures prises sur l'application réelle, avec les données de démonstration.
 
 Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions pour le socle,
 puis la table de file), `schema:validate` (« in sync »), `migrations:diff` (« no changes »),
-`fixtures:load`, `php bin/phpunit` → **77 tests, 2 563 assertions, aucun échec**. Le détail des
+`fixtures:load`, `php bin/phpunit` → **87 tests, 2 592 assertions, aucun échec**. Le détail des
 écarts corrigés à cette occasion est en `docs/DECISIONS.md` §16.
 
 Parcours navigateur réel (Chrome DevTools MCP) : connexion avec CSRF JavaScript, prolongation,
@@ -183,7 +183,7 @@ connexion, quel que soit le tirage aléatoire des autres fiches.
 ## Tests
 
 ```bash
-docker compose exec app php bin/phpunit                        # tout (77 tests)
+docker compose exec app php bin/phpunit                        # tout (87 tests)
 docker compose exec app php bin/phpunit tests/Unit             # sans base
 docker compose exec app php bin/phpunit tests/Integration      # fixtures en mémoire, sans base
 docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test (ignorés si MySQL est absent)
@@ -211,6 +211,13 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 | `livrables/note-de-concept.pdf` | note de concept d'une page (besoin, réponse, décisions, vérification, usage de l'IA, démonstration) |
 | `livrables/traces-ia/` | traces d'IA assainies : export de session OpenCode, `LISEZMOI.md`, configuration des agents |
 | `livrables/traces-ia.zip` | archive à remettre avec la note (regénérable, non versionnée) |
+
+## Limites de déploiement
+
+La pile Docker sert une démonstration locale : `APP_SECRET` a une valeur de repli, le code est
+monté en lecture-écriture dans les conteneurs, Composer s'installe au démarrage et le serveur
+PHP intégré sert l'application. Une mise en production demanderait une image immuable, un secret
+injecté par l'environnement, un utilisateur non-root et un serveur web dédié.
 
 ## Méthode de travail
 

@@ -87,7 +87,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
 
 ## IMPORTANT NOTES
 
-- Status: **all levels delivered and verified on MySQL 8.4** — 77 tests / 2 563 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 87 tests / 2 592 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
 - MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The demo now serves **prod** (`MEDIATHEQUE_ENV=prod`, no debug toolbar); see §18 for the variables and the AssetMapper compile step.
 - Interface: Literata + Public Sans self-hosted, cool paper/ink/stamp-blue, catalogue as record rows, site-colour dots. The rules are in `docs/DESIGN.md`; the rationale in `docs/DECISIONS.md` §17. UI work should start by loading the `frontend-design` skill.

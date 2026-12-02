@@ -3,6 +3,7 @@
 namespace App\Tests\Unit;
 
 use App\Service\OpenLibraryClient;
+use App\Service\OpenLibraryUnavailableException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -45,21 +46,31 @@ final class OpenLibraryClientTest extends TestCase
         self::assertNull($this->client([])->fetch('9780140328721'));
     }
 
-    public function testReturnsNullOnServerError(): void
+    public function testThrowsOnServerError(): void
     {
         $http = new MockHttpClient(new MockResponse('boom', ['http_code' => 500]));
 
-        self::assertNull((new OpenLibraryClient($http))->fetch('9780140328721'));
+        $this->expectException(OpenLibraryUnavailableException::class);
+        (new OpenLibraryClient($http))->fetch('9780140328721');
     }
 
-    public function testReturnsNullWhenTheNetworkFails(): void
+    public function testThrowsWhenTheNetworkFails(): void
     {
         $http = new MockHttpClient(static function (): never {
             throw new class('réseau indisponible') extends \RuntimeException implements TransportExceptionInterface {
             };
         });
 
-        self::assertNull((new OpenLibraryClient($http))->fetch('9780140328721'));
+        $this->expectException(OpenLibraryUnavailableException::class);
+        (new OpenLibraryClient($http))->fetch('9780140328721');
+    }
+
+    public function testThrowsOnMalformedJson(): void
+    {
+        $http = new MockHttpClient(new MockResponse('{not json', ['http_code' => 200]));
+
+        $this->expectException(OpenLibraryUnavailableException::class);
+        (new OpenLibraryClient($http))->fetch('9780140328721');
     }
 
     /** @param array<string, mixed> $payload */

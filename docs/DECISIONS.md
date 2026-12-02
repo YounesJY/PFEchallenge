@@ -294,8 +294,9 @@ incomplètes et les conflits, sans jamais écraser une donnée validée par un b
 6. **Auteurs dédupliqués** par nom normalisé (`Contributor` + `WorkContribution`), position
    conservée. Une édition dont la clé d'œuvre Open Library est connue rejoint l'œuvre
    existante au lieu d'en créer une seconde.
-7. **Réseau indisponible ≠ erreur bloquante** : toute exception HTTP est convertie en
-   `ERROR` journalisé ; le back-office continue de fonctionner hors ligne.
+7. **Réseau indisponible ≠ ISBN absent** : un échec réseau, un statut HTTP non-200 ou un JSON
+   illisible lève `OpenLibraryUnavailableException` et l'importeur journalise `ERROR`. Un ISBN
+   inconnu d'Open Library (réponse valide sans notice) reste `NOT_FOUND`.
 
 **Alternatives écartées.** `search.json` (correspondance floue, plusieurs requêtes, risque de
 mauvais rapprochement) ; l'endpoint `editions` (deux appels par ISBN) ; écraser l'édition
@@ -435,7 +436,7 @@ moyen de savoir où il s'était arrêté.
    comme le mode synchrone : les règles (catalogue prioritaire, notice partielle, journal,
    transaction par ISBN) ne sont pas dupliquées.
 3. **Transport Doctrine**, déjà présent dans le projet (`symfony/doctrine-messenger`) : la file
-   vit dans la table `messenger_messages`, créée par une migration versionnée. `auto_setup` est
+   vit dans la table `messenger_messages`, créée par la migration initiale. `auto_setup` est
    désactivé partout pour que le schéma reste maîtrisé par les migrations, et non par le
    transport au démarrage.
 4. **Worker dédié** dans `compose.yaml` : même image, même code, même base, mais un entrypoint
@@ -459,7 +460,7 @@ La table `messenger_messages` n'est pas mappée par l'ORM ; `doctrine:schema:val
 reprend les messages après un redémarrage, et la file se vide toute seule. En test, le même
 transport Doctrine est utilisé : le test vérifie qu'un lot de six ISBN laisse une ligne dans
 `messenger_messages` et aucune écriture au catalogue, puis exécute le handler et vérifie les
-six journaux. Total : 77 tests, 2 563 assertions.
+six journaux. Total : 87 tests, 2 592 assertions.
 
 ## 20. 2026-12-02 — Workflow Git : trunk-based solo, pas de Git Flow d'équipe
 
@@ -484,3 +485,28 @@ règles du projet et risqué pour les tags).
 **Conséquences.** L'historique reste lisible, linéaire et vérifiable ; la décision est aussi
 résumée dans `AGENTS.md` §7. Si le projet reçoit d'autres contributeurs, ce guide devient la
 référence et la convention de commit est déjà compatible.
+
+## 21. 2026-12-02 — Corrections issues de la revue interne
+
+**Contexte.** Une revue indépendante (voir `docs/INTERN_PROJECT_REVIEW.md`) a examiné le code
+après la release `v1.0.1`. Elle a confirmé six défauts, dont deux bloquants sur le parcours de
+réservation, que la suite verte ne couvrait pas.
+
+**Décisions et correctifs.**
+
+| # | Défaut | Correctif |
+|---|---|---|
+| 1 | Un exemplaire `ON_HOLD` ne pouvait pas être prêté à son réservataire ; un autre exemplaire pouvait être prêté et laissait la mise de côté orpheline. | `LoanService::borrow` lit la réservation `READY` avant le contrôle de disponibilité, accepte `ON_HOLD` uniquement si c'est l'exemplaire de ce membre, et refuse tout autre exemplaire. Le formulaire de prêt liste aussi les exemplaires mis de côté. |
+| 2 | Un transfert demandé ne réservait pas l'exemplaire ; il pouvait être prêté puis expédié. | Nouveau statut `CopyStatus::ALLOCATED`, posé à la demande, exigé à l'expédition, libéré à l'annulation ; l'expédition vérifie aussi l'absence de prêt actif. |
+| 3 | Une réservation distante pouvait générer plusieurs transferts. | La sélection FIFO ignore les réservations ayant déjà un transfert ouvert. |
+| 4 | L'expiration des mises de côté n'était déclenchée que par l'action d'administration, alors que la documentation l'annonçait paresseuse. | Le catalogue (liste et fiche) et l'espace adhérent appellent `expireHolds()` avant de lire la disponibilité. |
+| 5 | Une panne Open Library était journalisée `NOT_FOUND`. | Exception dédiée `OpenLibraryUnavailableException` ; l'importeur journalise `ERROR` et réserve `NOT_FOUND` à une réponse valide sans notice. |
+| 6 | La table `messenger_messages` était créée deux fois par les migrations. | La seconde migration a été supprimée ; la migration initiale porte la table. |
+
+**Conséquences.** Huit tests supplémentaires couvrent les parcours corrigés (collecte d'une
+réservation prête, refus d'un autre exemplaire ou d'un autre adhérent, transfert alloué,
+expédition avec prêt actif, annulation, transfert unique, expiration à la lecture, panne
+Open Library). La limite de déploiement (secret de repli, montage du code, Composer au
+démarrage) est désormais écrite dans `README.md`.
+
+Total : 87 tests, 2 592 assertions.

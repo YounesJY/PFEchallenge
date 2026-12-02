@@ -31,7 +31,12 @@ final class CatalogController extends AbstractController
         Request $request,
         WorkRepository $works,
         CategoryRepository $categories,
+        ReservationService $reservations,
     ): Response {
+        // Expiration paresseuse : une mise de côté dépassée ne doit pas
+        // immobiliser un exemplaire jusqu'à ce qu'un bibliothécaire clique.
+        $reservations->expireHolds();
+
         $term = trim((string) $request->query->get('q', ''));
         $category = null;
         if (null !== $request->query->get('categorie')) {
@@ -72,6 +77,8 @@ final class CatalogController extends AbstractController
         SiteRepository $sites,
         ReservationService $reservations,
     ): Response {
+        $reservations->expireHolds();
+
         $availability = $works->countAvailableCopies([(int) $work->getId()]);
 
         if ($request->isMethod('POST')) {

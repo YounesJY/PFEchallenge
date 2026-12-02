@@ -217,6 +217,165 @@ final class LendingWorkflowTest extends KernelTestCase
         self::assertSame(ReservationStatus::READY, $reservationB->getStatus());
     }
 
+    public function testAReadyHoldIsCollectedWithItsHeldCopy(): void
+    {
+        $holder = $this->member('ready-owner');
+        $waiting = $this->member('ready-waiting');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+
+        $loan = self::getContainer()->get(LoanService::class)->borrow($copy, $holder);
+        $reservation = self::getContainer()->get(ReservationService::class)
+            ->reserve($waiting, $work, $this->site);
+        self::getContainer()->get(ReturnService::class)->giveBack($loan);
+
+        self::assertSame(ReservationStatus::READY, $reservation->getStatus());
+        self::assertSame(CopyStatus::ON_HOLD, $copy->getStatus());
+
+        $collected = self::getContainer()->get(LoanService::class)->borrow($copy, $waiting);
+
+        self::assertSame($reservation, $collected->getReservation());
+        self::assertSame(ReservationStatus::FULFILLED, $reservation->getStatus());
+        self::assertSame(CopyStatus::LOANED, $copy->getStatus());
+    }
+
+    public function testAReadyHoldCannotBeCollectedWithAnotherCopy(): void
+    {
+        $holder = $this->member('ready-holder');
+        $waiting = $this->member('ready-other');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+        $other = $this->secondCopyOf($copy, $this->site);
+
+        $loan = self::getContainer()->get(LoanService::class)->borrow($copy, $holder);
+        self::getContainer()->get(ReservationService::class)->reserve($waiting, $work, $this->site);
+        self::getContainer()->get(ReturnService::class)->giveBack($loan);
+
+        $this->expectException(DomainRuleException::class);
+        $this->expectExceptionMessage('mis de côté');
+
+        self::getContainer()->get(LoanService::class)->borrow($other, $waiting);
+    }
+
+    public function testAHeldCopyIsRefusedToAnotherMember(): void
+    {
+        $holder = $this->member('held-owner');
+        $waiting = $this->member('held-waiting');
+        $intruder = $this->member('held-intruder');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+
+        $loan = self::getContainer()->get(LoanService::class)->borrow($copy, $holder);
+        self::getContainer()->get(ReservationService::class)->reserve($waiting, $work, $this->site);
+        self::getContainer()->get(ReturnService::class)->giveBack($loan);
+
+        $this->expectException(DomainRuleException::class);
+        $this->expectExceptionMessage('pas disponible');
+
+        self::getContainer()->get(LoanService::class)->borrow($copy, $intruder);
+    }
+
+    private function secondCopyOf(Copy $copy, Site $site): Copy
+    {
+        $other = (new Copy())
+            ->setInventoryCode('TEST-'.$this->suffix.'-bis-'.bin2hex(random_bytes(3)))
+            ->setEdition($copy->getEdition() ?? throw new \RuntimeException('Édition absente.'))
+            ->setSite($site)
+            ->setOwningSite($site)
+            ->setStatus(CopyStatus::AVAILABLE)
+            ->setCondition(CopyCondition::GOOD);
+
+        $this->entityManager->persist($other);
+        $this->entityManager->flush();
+
+        return $other;
+    }
+
+    public function testACopyAllocatedToATransferCannotBeLoaned(): void
+    {
+        $member = $this->member('ao');
+        $borrower = $this->member('ab');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+
+        $reservation = self::getContainer()->get(ReservationService::class)
+            ->reserve($member, $work, $this->otherSite);
+        self::getContainer()->get(TransferService::class)
+            ->request($copy, $this->otherSite, \App\Enum\TransferReason::RESERVATION_HOLD, $reservation);
+
+        self::assertSame(CopyStatus::ALLOCATED, $copy->getStatus());
+
+        $this->expectException(DomainRuleException::class);
+        $this->expectExceptionMessage('pas disponible');
+
+        self::getContainer()->get(LoanService::class)->borrow($copy, $borrower);
+    }
+
+    public function testShipmentRefusesACopyWithAnActiveLoan(): void
+    {
+        $member = $this->member('sb');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+
+        $reservation = self::getContainer()->get(ReservationService::class)
+            ->reserve($member, $work, $this->otherSite);
+        $transfer = self::getContainer()->get(TransferService::class)
+            ->request($copy, $this->otherSite, \App\Enum\TransferReason::RESERVATION_HOLD, $reservation);
+
+        // État incohérent volontaire : l'exemplaire est prêté malgré l'allocation.
+        $copy->setStatus(CopyStatus::AVAILABLE);
+        $this->entityManager->flush();
+        self::getContainer()->get(LoanService::class)->borrow($copy, $member);
+        $copy->setStatus(CopyStatus::ALLOCATED);
+        $this->entityManager->flush();
+
+        $this->expectException(DomainRuleException::class);
+        $this->expectExceptionMessage('emprunté');
+
+        self::getContainer()->get(TransferService::class)->ship($transfer);
+    }
+
+    public function testCancellingATransferReleasesTheCopy(): void
+    {
+        $member = $this->member('ct');
+        $copy = $this->copy($this->site);
+        $work = $copy->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+
+        $reservation = self::getContainer()->get(ReservationService::class)
+            ->reserve($member, $work, $this->otherSite);
+        $transfers = self::getContainer()->get(TransferService::class);
+        $transfer = $transfers->request($copy, $this->otherSite, \App\Enum\TransferReason::RESERVATION_HOLD, $reservation);
+
+        $transfers->cancel($transfer);
+
+        self::assertSame(TransferStatus::CANCELLED, $transfer->getStatus());
+        self::assertSame(CopyStatus::AVAILABLE, $copy->getStatus());
+    }
+
+    public function testARemoteReservationReceivesOnlyOneTransfer(): void
+    {
+        $member = $this->member('one-transfer');
+        $copyA = $this->copy($this->site);
+        $work = $copyA->getEdition()?->getWork() ?? throw new \RuntimeException('Œuvre absente.');
+        $copyB = $this->secondCopyOf($copyA, $this->site);
+
+        $reservation = self::getContainer()->get(ReservationService::class)
+            ->reserve($member, $work, $this->otherSite);
+
+        $transfers = self::getContainer()->get(TransferService::class);
+        $transfers->request($copyA, $this->otherSite, \App\Enum\TransferReason::RESERVATION_HOLD, $reservation);
+
+        // Un second exemplaire revenu ne doit pas créer un second transfert
+        // pour la même réservation : elle est déjà servie par le premier.
+        $promoted = self::getContainer()->get(ReservationService::class)
+            ->promoteNext($work, $copyB, new \DateTimeImmutable());
+
+        self::assertNull($promoted);
+        self::assertCount(1, $this->entityManager->getRepository(\App\Entity\Transfer::class)
+            ->findBy(['reservation' => $reservation]));
+        self::assertSame(CopyStatus::AVAILABLE, $copyB->getStatus());
+    }
+
     private function member(string $tag): Member
     {
         $member = (new Member())

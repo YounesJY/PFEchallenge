@@ -39,6 +39,8 @@ final class MemberPortalController extends AbstractController
             return $this->redirectToRoute('app_home');
         }
 
+        $reservationService->expireHolds();
+
         $activeReservations = $reservations->findActiveForMember($member);
         $positions = [];
         foreach ($activeReservations as $reservation) {

@@ -55,8 +55,23 @@ final class LoanService
                 throw new DomainRuleException('Cet adhérent est suspendu : aucun nouveau prêt possible.');
             }
 
-            if (!$copy->isAvailable()) {
+            $work = $copy->getEdition()?->getWork();
+            $ready = null !== $work
+                ? $this->reservations->findReadyForMemberAndWork($member, $work)
+                : null;
+            $heldCopy = $ready?->getCopy();
+            $isHeldForMember = null !== $heldCopy
+                && $heldCopy === $copy
+                && CopyStatus::ON_HOLD === $copy->getStatus();
+
+            if (!$copy->isAvailable() && !$isHeldForMember) {
                 throw new DomainRuleException('Cet exemplaire n’est pas disponible au prêt.');
+            }
+
+            if (null !== $ready && $copy !== $heldCopy) {
+                throw new DomainRuleException(
+                    'Cet adhérent a un exemplaire mis de côté pour cette œuvre : utilisez-le pour honorer la réservation.'
+                );
             }
 
             if ($copy->getSite() !== $site) {
@@ -76,7 +91,6 @@ final class LoanService
                 ));
             }
 
-            $work = $copy->getEdition()?->getWork();
             if (null !== $work && $this->loans->hasActiveForWork($member, $work)) {
                 throw new DomainRuleException('Cet adhérent a déjà un exemplaire de cette œuvre.');
             }
@@ -89,16 +103,14 @@ final class LoanService
                 ->setDueAt($now->modify(sprintf('+%d days', $plan->getLoanDurationDays())))
                 ->setStatus(LoanStatus::ACTIVE);
 
-            // Une réservation prête est honorée par ce prêt.
-            if (null !== $work) {
-                $reservation = $this->reservations->findReadyForMemberAndWork($member, $work);
-                if (null !== $reservation) {
-                    $reservation
-                        ->setStatus(\App\Enum\ReservationStatus::FULFILLED)
-                        ->setFulfilledAt($now)
-                        ->setCopy($copy);
-                    $loan->setReservation($reservation);
-                }
+            // La réservation prête est honorée par ce prêt, avec son propre
+            // exemplaire : aucun autre exemplaire n'est accepté plus haut.
+            if (null !== $ready) {
+                $ready
+                    ->setStatus(\App\Enum\ReservationStatus::FULFILLED)
+                    ->setFulfilledAt($now)
+                    ->setCopy($copy);
+                $loan->setReservation($ready);
             }
 
             $copy->setStatus(CopyStatus::LOANED);

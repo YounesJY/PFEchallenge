@@ -52,15 +52,24 @@ class OpenLibraryClient
             ]);
 
             if (200 !== $response->getStatusCode()) {
-                return null;
+                throw new OpenLibraryUnavailableException(sprintf(
+                    'Open Library a répondu avec le statut HTTP %d.',
+                    $response->getStatusCode()
+                ));
             }
 
             /** @var array<string, mixed> $payload */
             $payload = $response->toArray(false);
-        } catch (\Throwable) {
-            // Réseau coupé, DNS, 5xx, JSON invalide : l'appelant journalise
-            // un NOT_FOUND et le back-office reste utilisable.
-            return null;
+        } catch (OpenLibraryUnavailableException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            // Réseau coupé, DNS, 5xx, JSON invalide : indisponibilité
+            // temporaire, à distinguer d'un ISBN réellement absent.
+            throw new OpenLibraryUnavailableException(
+                'Open Library est injoignable ou a renvoyé une réponse illisible.',
+                0,
+                $exception
+            );
         }
 
         $book = $payload['ISBN:'.$isbn13] ?? null;

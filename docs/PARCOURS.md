@@ -9,7 +9,7 @@ référence ; ici, on dit seulement par où passer.
 > J'ai construit l'outil de gestion d'un réseau de deux médiathèques : catalogue partagé,
 > prêts, réservations avec file d'attente, pénalités, transferts d'exemplaires entre sites et
 > import de notices par ISBN depuis Open Library. C'est du Symfony 7.4 avec MySQL 8.4, servi
-> par Docker. Les cinq niveaux du sujet sont livrés, 77 tests passent et l'installation tient
+> par Docker. Les cinq niveaux du sujet sont livrés, 87 tests passent et l'installation tient
 > en une commande.
 
 Dites-la sans la réciter. Si on vous laisse continuer, enchaînez sur le problème résolu :
@@ -208,7 +208,7 @@ docker compose exec app php bin/console lint:twig templates/
 docker compose exec app php bin/console lint:container
 ```
 
-Attendu : schéma en synchro, deux migrations exécutées, 77 tests et 2 563 assertions sans
+Attendu : schéma en synchro, une migration exécutée, 87 tests et 2 592 assertions sans
 échec, lint vert.
 
 Dans le navigateur :

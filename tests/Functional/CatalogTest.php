@@ -2,11 +2,14 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Copy;
 use App\Entity\Reservation;
 use App\Entity\Site;
 use App\Entity\SubscriptionPlan;
 use App\Entity\Work;
+use App\Enum\CopyStatus;
 use App\Enum\ReservationStatus;
+use App\Service\ReservationService;
 use App\Tests\Support\RequiresDatabase;
 use App\Tests\Support\TestMember;
 use Doctrine\ORM\EntityManagerInterface;
@@ -121,6 +124,69 @@ final class CatalogTest extends WebTestCase
         self::assertSame($this->site->getId(), $reservation->getPickupSite()?->getId());
 
         $this->removeTestUser($user);
+    }
+
+    public function testAnExpiredHoldIsReleasedWhenTheWorkIsViewed(): void
+    {
+        $work = $this->freeWorkWithAvailableCopy();
+        $user = $this->createTestMember($this->entityManager, $this->plan, $this->site, $this->suffix);
+        $reservations = static::getContainer()->get(ReservationService::class);
+
+        $reservation = $reservations->reserve($user->getMember(), $work, $this->site);
+
+        $copyId = (int) $this->entityManager->getConnection()->fetchOne(
+            "SELECT c.id FROM copy c
+             JOIN edition e ON e.id = c.edition_id
+             WHERE e.work_id = ? AND c.status = 'AVAILABLE' AND c.is_loanable = 1 AND c.site_id = ?
+             LIMIT 1",
+            [$work->getId(), $this->site->getId()]
+        );
+        $copy = $this->entityManager->find(Copy::class, $copyId);
+        self::assertNotNull($copy);
+        $reservations->promoteNext($work, $copy, new \DateTimeImmutable());
+
+        self::assertSame(ReservationStatus::READY, $reservation->getStatus());
+        $reservation->setHoldsUntil(new \DateTimeImmutable('-1 hour'));
+        $this->entityManager->flush();
+
+        // Une simple consultation de la fiche déclenche l'expiration paresseuse.
+        $this->client->request('GET', '/catalogue/'.$work->getId());
+        self::assertResponseIsSuccessful();
+
+        $this->entityManager->clear();
+        self::assertSame(
+            ReservationStatus::EXPIRED,
+            $this->entityManager->find(Reservation::class, $reservation->getId())?->getStatus()
+        );
+        self::assertSame(
+            CopyStatus::AVAILABLE,
+            $this->entityManager->find(Copy::class, $copy->getId())?->getStatus()
+        );
+
+        $this->removeTestUser($user);
+    }
+
+    /**
+     * Œuvre libre de toute réservation active, avec un exemplaire disponible.
+     */
+    private function freeWorkWithAvailableCopy(): Work
+    {
+        $workId = (int) $this->entityManager->getConnection()->fetchOne(
+            "SELECT w.id FROM work w
+             JOIN edition e ON e.work_id = w.id
+             JOIN copy c ON c.edition_id = e.id
+             WHERE c.status = 'AVAILABLE' AND c.is_loanable = 1 AND c.site_id = ?
+               AND NOT EXISTS (
+                   SELECT 1 FROM reservation r
+                   WHERE r.work_id = w.id AND r.status IN ('PENDING', 'READY')
+               )
+             ORDER BY w.id
+             LIMIT 1",
+            [$this->site->getId()]
+        );
+
+        return $this->entityManager->find(Work::class, $workId)
+            ?? throw new \RuntimeException('Aucune œuvre libre : charger les fixtures.');
     }
 
     private function site(string $code): Site
