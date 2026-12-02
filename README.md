@@ -56,7 +56,8 @@ L'interface est pensée comme un catalogue de bibliothèque : liste de notices, 
 pastille par site (Centre en bleu, Nord en vert). Les polices **Literata** et **Public Sans**
 sont auto-hébergées dans `assets/fonts/`, sans CDN ni cookie tiers. Pas d'ombre, pas de
 dégradé, pas de carte décorative : la hiérarchie vient de la typographie et des filets.
-Les choix sont détaillés dans `docs/DECISIONS.md` §17.
+Les choix sont détaillés dans `docs/DECISIONS.md` §17 ; les jetons et règles d'écran sont
+dans [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Niveaux
 
@@ -184,6 +185,7 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 ## Documentation
 
 - [`docs/MODELE.md`](docs/MODELE.md) — modèle de données (ERD Mermaid) et justification des choix
+- [`docs/DESIGN.md`](docs/DESIGN.md) — système de design : palette, typographie, composants et règles à suivre
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — journal daté des décisions (16 entrées), dont les
   réponses aux cinq « Questions à trancher »
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) — état d'avancement pour la session suivante

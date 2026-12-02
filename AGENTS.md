@@ -9,7 +9,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 ## 2. Stack & Architecture (Fixed)
 
 - **Backend:** Symfony 7.4, PHP 8.4 (Alpine `php84`), Doctrine ORM + Migrations, MySQL 8.4 (utf8mb4). App served by PHP's built-in server on `http://localhost:8000`; `db` is not published on the host.
-- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step). Design tokens and component overrides live in `assets/styles/app.css`; **Literata** and **Public Sans** are self-hosted in `assets/fonts/` (no CDN). Keep new screens consistent with `docs/DECISIONS.md` §17.
+- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step). Design tokens and component overrides live in `assets/styles/app.css`; **Literata** and **Public Sans** are self-hosted in `assets/fonts/` (no CDN). Keep new screens consistent with `docs/DESIGN.md` (tokens, type, components) and `docs/DECISIONS.md` §17.
 - **Runtime:** Docker Compose (`compose.yaml` with `app` PHP 8.4 Alpine + `db` MySQL). Host has no PHP/Composer; **all PHP/Symfony/test commands run inside containers** (`docker compose exec app …`). Compose v2 required: `sudo apt install docker-compose` (or the CLI plugin binary in `~/.docker/cli-plugins/`).
 - **Domain Layers:** Keep business rules (loan quotas, FIFO reservations, renewal blocking, late penalties, damaged/lost handling, inter-site transfers) in dedicated Symfony Services (`src/Service/`), **not** inside controllers or Twig templates.
 
