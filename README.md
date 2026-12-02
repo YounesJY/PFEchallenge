@@ -192,6 +192,14 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 | `livrables/traces-ia/` | traces d'IA assainies : export de session OpenCode, `LISEZMOI.md`, configuration des agents |
 | `livrables/traces-ia.zip` | archive à remettre avec la note (regénérable, non versionnée) |
 
+## Méthode de travail
+
+Le dépôt suit un flux **trunk-based** adapté à un contributeur unique : commits conventionnels
+`type(scope): description`, un changement logique par commit, pas de rebase ni de force-push
+sur `main`. Le guide d'équipe [Git Flow](https://github.com/YounesJY/ProgrammingAdvices-Roadmap/blob/master/Programming%20Advices%20-%20Git%20%26%20GitHub%20For%20Beginners/Docs/Git%20Flow%20-%20Team%20Contribution%20Guide.md)
+(`develop`, branches `feature/*`, revues, quatre approbations) ne s'applique pas ici ; le
+raisonnement complet est en `docs/DECISIONS.md` §20.
+
 ## Documentation
 
 - [`docs/MODELE.md`](docs/MODELE.md) — modèle de données (ERD Mermaid) et justification des choix

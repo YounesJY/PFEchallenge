@@ -83,7 +83,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
 - **Never invent schema or API behavior:** Read the actual entity/migration/Open Library response first. The initial migration was generated from the mapping with `doctrine:schema:create --dump-sql` (see `docs/DECISIONS.md` §12) and is now confirmed by `doctrine:migrations:diff` ("no changes", §16); any further mapping change needs a **new** migration.
 - **MySQL reserved words:** `Copy.condition` is stored in the `copy_condition` column for that reason. Check new column names against MySQL 8 reserved words before migrating.
 - **Do not write code before Level 1 modeling decisions are recorded** in `docs/MODELE.md` and `docs/DECISIONS.md`.
-- **Branch model (solo project):** trunk-based on `main`, no `develop` branch and no PR approval gate. The team Git Flow guide (`feature/* → develop → main`, four approvals, release meeting) does not apply: one contributor, a linear graded history already published, and tagged releases (`v1.0.0`, `v1.0.1`). Commit messages follow `type(scope): imperative description`; pushed work is merged, never rebased; `main` is never force-pushed. Revisit only if the project gains contributors.
+- **Branch model (solo project):** trunk-based on `main`, no `develop` branch and no PR approval gate. The team Git Flow guide (`feature/* → develop → main`, four approvals, release meeting) does not apply: one contributor, a linear graded history already published, and tagged releases (`v1.0.0`, `v1.0.1`). Commit messages follow `type(scope): imperative description`; pushed work is merged, never rebased; `main` is never force-pushed. Revisit only if the project gains contributors (see `docs/DECISIONS.md` §20).
 
 ## IMPORTANT NOTES
 

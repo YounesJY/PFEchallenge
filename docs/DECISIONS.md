@@ -460,3 +460,27 @@ reprend les messages après un redémarrage, et la file se vide toute seule. En 
 transport Doctrine est utilisé : le test vérifie qu'un lot de six ISBN laisse une ligne dans
 `messenger_messages` et aucune écriture au catalogue, puis exécute le handler et vérifie les
 six journaux. Total : 77 tests, 2 563 assertions.
+
+## 20. 2026-12-02 — Workflow Git : trunk-based solo, pas de Git Flow d'équipe
+
+**Contexte.** Le guide [Git Flow - Team Contribution Guide](https://github.com/YounesJY/ProgrammingAdvices-Roadmap/blob/master/Programming%20Advices%20-%20Git%20%26%20GitHub%20For%20Beginners/Docs/Git%20Flow%20-%20Team%20Contribution%20Guide.md)
+décrit un flux pour quatre personnes : `main` protégée, branche `develop`, branches
+`feature/*`, pull requests avec revue, quatre approbations et une réunion avant chaque
+release.
+
+**Décision.** Ne pas l'appliquer à ce dépôt. Le projet a un seul contributeur, une histoire
+linéaire déjà publiée et notée, et des releases taguées (`v1.0.0`, `v1.0.1`). Créer `develop`
+et un gate de revue maintenant ajouterait une branche que personne n'utilise et une approbation
+sans relecteur, avec le risque de casser les tags déjà publiés. Les règles du guide qui
+s'appliquent sont conservées : commits conventionnels `type(scope): description` à l'impératif,
+un changement logique par commit, pas de rebase ni de force-push sur `main`, merge (jamais
+rebase) pour le travail déjà poussé, tags de release.
+
+**Alternatives écartées.** Appliquer le guide intégralement (un seul développeur, pas de
+relecteur, délai serré) ; créer une branche `develop` vide par conformité (aucune valeur,
+source de confusion) ; réécrire l'historique pour simuler des pull requests (contraire aux
+règles du projet et risqué pour les tags).
+
+**Conséquences.** L'historique reste lisible, linéaire et vérifiable ; la décision est aussi
+résumée dans `AGENTS.md` §7. Si le projet reçoit d'autres contributeurs, ce guide devient la
+référence et la convention de commit est déjà compatible.
