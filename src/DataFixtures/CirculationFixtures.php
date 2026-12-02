@@ -447,6 +447,8 @@ final class CirculationFixtures extends Fixture implements DependentFixtureInter
         $accounts = [
             ['admin@mediatheque.test', 'Administrateur réseau', [User::ROLE_ADMIN, User::ROLE_BIBLIOTHECAIRE], null],
             ['bibliothecaire@mediatheque.test', 'Bibliothécaire du Centre', [User::ROLE_BIBLIOTHECAIRE], null],
+            // Compte adhérent stable pour la démonstration (le membre garde son e-mail de contact).
+            ['adherent@mediatheque.test', 'Adhérent de démonstration', [User::ROLE_ADHERENT], $members[0]],
         ];
 
         foreach ($accounts as [$email, $displayName, $roles, $member]) {

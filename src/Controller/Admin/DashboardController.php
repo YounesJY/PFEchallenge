@@ -11,6 +11,7 @@ use App\Entity\Work;
 use App\Repository\CopyRepository;
 use App\Repository\LoanRepository;
 use App\Repository\ReservationRepository;
+use App\Repository\WorkRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,7 @@ final class DashboardController extends AbstractController
         LoanRepository $loanRepository,
         ReservationRepository $reservationRepository,
         CopyRepository $copyRepository,
+        WorkRepository $workRepository,
         ManagerRegistry $registry,
     ): Response {
         $reservationRows = $reservationRepository->countGroupedByStatus();
@@ -31,6 +33,10 @@ final class DashboardController extends AbstractController
             $reservationRows
         );
         usort($reservationLabels, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        $copies = $registry->getRepository(Copy::class)->count([]);
+        $loansLastYear = $loanRepository->countLoanedSince(new \DateTimeImmutable('-12 months'));
+        $turnover = $copies > 0 ? $loansLastYear / $copies : 0.0;
 
         return $this->render('admin/dashboard.html.twig', [
             'cards' => [
@@ -44,6 +50,13 @@ final class DashboardController extends AbstractController
             'loansBySite' => $loanRepository->countActiveBySite(),
             'reservationsByStatus' => $reservationLabels,
             'attention' => $copyRepository->findNeedingAttention(5),
+            'turnover' => [
+                'loans' => $loansLastYear,
+                'copies' => $copies,
+                'rate' => $turnover,
+            ],
+            'topBorrowed' => $workRepository->findMostBorrowed(5),
+            'neverBorrowed' => $workRepository->findNeverBorrowed(5),
         ]);
     }
 }

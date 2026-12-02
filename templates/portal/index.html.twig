@@ -1,0 +1,187 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte — Réseau de médiathèques{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Bonjour {{ member.firstName }}</h1>
+            <p class="text-body-secondary mb-0">
+                Carte <code>{{ member.cardNumber }}</code> ·
+                {{ member.subscriptionPlan ? member.subscriptionPlan.name : 'sans formule' }}
+                {% if member.subscriptionEndDate %}
+                    · valable jusqu’au {{ member.subscriptionEndDate|date('d/m/Y') }}
+                {% endif %}
+            </p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" href="{{ path('app_catalog_index') }}">Parcourir le catalogue</a>
+    </div>
+
+    {% if suspended %}
+        <div class="alert alert-danger">
+            Votre compte est suspendu : les nouveaux prêts et les réservations sont bloqués
+            jusqu’à la fin de la pénalité en cours.
+        </div>
+    {% elseif not subscriptionValid %}
+        <div class="alert alert-warning">
+            Votre abonnement est arrivé à échéance : passez au comptoir pour le renouveler.
+        </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-body-secondary small text-uppercase mb-1">Prêts en cours</p>
+                    <p class="display-6 fw-semibold mb-0">
+                        {{ activeLoans|length }}<span class="fs-5 text-body-secondary">/{{ member.subscriptionPlan ? member.subscriptionPlan.maxConcurrentLoans : '—' }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-body-secondary small text-uppercase mb-1">Réservations actives</p>
+                    <p class="display-6 fw-semibold mb-0">
+                        {{ activeReservations|length }}<span class="fs-5 text-body-secondary">/{{ member.subscriptionPlan ? member.subscriptionPlan.maxConcurrentReservations : '—' }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-body-secondary small text-uppercase mb-1">Pénalités</p>
+                    <p class="display-6 fw-semibold mb-0">{{ penalties|length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Mes prêts en cours</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Titre</th><th>Cote</th><th>Emprunté le</th><th>À rendre le</th><th>Prolongations</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                {% for loan in activeLoans %}
+                    {% set overdue = loan.isOverdueAt(date()) %}
+                    <tr>
+                        <td>
+                            {% if loan.copy and loan.copy.edition and loan.copy.edition.work %}
+                                <a href="{{ path('app_catalog_show', {'id': loan.copy.edition.work.id}) }}">
+                                    {{ loan.copy.edition.work.title }}
+                                </a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ loan.copy ? loan.copy.inventoryCode : '—' }}</td>
+                        <td>{{ loan.loanedAt|date('d/m/Y') }}</td>
+                        <td class="{{ overdue ? 'text-danger fw-semibold' }}">
+                            {{ loan.dueAt|date('d/m/Y') }}
+                            {% if overdue %}<span class="badge text-bg-danger ms-1">En retard</span>{% endif %}
+                        </td>
+                        <td>{{ loan.renewCount }}</td>
+                        <td class="text-end">
+                            {% if not overdue %}
+                                <form method="post" action="{{ path('app_member_renew_loan', {'id': loan.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('renew' ~ loan.id) }}">
+                                    <button class="btn btn-sm btn-outline-secondary">Prolonger</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-body-secondary">Aucun prêt en cours.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Mes réservations</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Titre</th><th>Retrait</th><th>Demandée le</th><th>Rang / échéance</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                {% for reservation in activeReservations %}
+                    <tr>
+                        <td>
+                            {% if reservation.work %}
+                                <a href="{{ path('app_catalog_show', {'id': reservation.work.id}) }}">{{ reservation.work.title }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '—' }}</td>
+                        <td>{{ reservation.requestedAt|date('d/m/Y') }}</td>
+                        <td>
+                            {% if reservation.status.value == 'READY' %}
+                                <span class="badge text-bg-info">À retirer avant le {{ reservation.holdsUntil|date('d/m/Y') }}</span>
+                            {% else %}
+                                <span class="badge text-bg-warning">Rang {{ positions[reservation.id] ?? '—' }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{{ path('app_member_cancel_reservation', {'id': reservation.id}) }}" class="d-inline"
+                                  onsubmit="return confirm('Annuler cette réservation ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ reservation.id) }}">
+                                <button class="btn btn-sm btn-outline-danger">Annuler</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-body-secondary">Aucune réservation active.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Historique des prêts</div>
+                <ul class="list-group list-group-flush small">
+                    {% for loan in history %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>{{ loan.copy and loan.copy.edition and loan.copy.edition.work ? loan.copy.edition.work.title : '—' }}</span>
+                            <span class="text-body-secondary">
+                                {{ loan.returnedAt ? loan.returnedAt|date('d/m/Y') : loan.status.label }}
+                            </span>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item text-body-secondary">Aucun prêt rendu.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Mes pénalités</div>
+                <ul class="list-group list-group-flush small">
+                    {% for penalty in penalties %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <span>{{ penalty.type.label }}</span>
+                                <span class="badge {{ penalty.status.value == 'ACTIVE' ? 'text-bg-danger' : 'text-bg-secondary' }}">
+                                    {{ penalty.status.label }}
+                                </span>
+                            </div>
+                            <div class="text-body-secondary">
+                                {{ penalty.suspensionDays }} jour(s) de suspension ·
+                                {{ penalty.startsAt|date('d/m/Y') }}
+                                {% if penalty.amount %} · {{ penalty.amount }} €{% endif %}
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item text-body-secondary">Aucune pénalité.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

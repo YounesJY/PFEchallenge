@@ -6,11 +6,19 @@
     <div class="p-5 mb-4 bg-white rounded-3 shadow-sm border">
         <h1 class="display-6 fw-semibold">Réseau de médiathèques</h1>
         <p class="lead mb-3">
-            Gestion du catalogue, des adhérents, des prêts, des réservations et de la circulation
-            des exemplaires entre deux médiathèques de quartier.
+            Catalogue partagé, prêts, réservations FIFO et circulation des exemplaires
+            entre deux médiathèques de quartier.
         </p>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary" href="{{ path('app_admin_dashboard') }}">Ouvrir le back-office</a>
+            <a class="btn btn-primary" href="{{ path('app_catalog_index') }}">Parcourir le catalogue</a>
+            {% if app.user %}
+                <a class="btn btn-outline-primary" href="{{ path('app_member_portal') }}">Mon compte</a>
+                {% if is_granted('ROLE_BIBLIOTHECAIRE') %}
+                    <a class="btn btn-outline-secondary" href="{{ path('app_admin_dashboard') }}">Back-office</a>
+                {% endif %}
+            {% else %}
+                <a class="btn btn-outline-primary" href="{{ path('app_login') }}">Se connecter</a>
+            {% endif %}
             <a class="btn btn-outline-secondary" href="{{ path('app_health') }}">État du service</a>
         </div>
         <p class="text-body-secondary small mt-3 mb-0">
@@ -26,13 +34,13 @@
                     <h2 class="h5 card-title">Niveaux du challenge</h2>
                     <ul class="list-group list-group-flush small">
                         <li class="list-group-item d-flex justify-content-between">
-                            <span>1 — Modéliser</span><span class="badge text-bg-primary">livré</span>
+                            <span>1 — Modéliser</span><span class="badge text-bg-success">livré</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
-                            <span>2 — Règles métier</span><span class="badge text-bg-secondary">à venir</span>
+                            <span>2 — Règles métier</span><span class="badge text-bg-success">livré</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
-                            <span>3 — Produit</span><span class="badge text-bg-secondary">à venir</span>
+                            <span>3 — Produit</span><span class="badge text-bg-success">livré</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span>4 — Open Library</span><span class="badge text-bg-secondary">à venir</span>
@@ -47,19 +55,24 @@
         <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
-                    <h2 class="h5 card-title">Ce que contient le back-office</h2>
-                    <ul class="small mb-0">
-                        <li>Catalogue à trois niveaux : œuvre, édition, exemplaire</li>
-                        <li>Deux sites et la circulation des exemplaires</li>
-                        <li>Adhérents et formules d’abonnement</li>
-                        <li>Prêts, réservations FIFO, transferts, pénalités</li>
+                    <h2 class="h5 card-title">Trois espaces, trois rôles</h2>
+                    <ul class="small mb-2">
+                        <li><strong>Catalogue public</strong> — recherche titre / auteur / ISBN, disponibilité par site.</li>
+                        <li><strong>Espace adhérent</strong> — prêts, prolongation, réservations, pénalités.</li>
+                        <li><strong>Back-office</strong> — prêts, retours, file FIFO, transferts, statistiques.</li>
                     </ul>
-                    <p class="small text-body-secondary mt-3 mb-0">
-                        Les choix de conception sont versionnés : <code>docs/MODELE.md</code>,
-                        <code>docs/DECISIONS.md</code>.
+                    <p class="small mb-0">
+                        Comptes de démonstration : <code>admin@mediatheque.test</code>,
+                        <code>bibliothecaire@mediatheque.test</code>,
+                        <code>adherent@mediatheque.test</code> — mot de passe <code>password</code>.
                     </p>
                 </div>
             </div>
         </div>
     </div>
+
+    <p class="small text-body-secondary mt-4 mb-0">
+        Les choix de conception sont versionnés : <code>docs/MODELE.md</code>,
+        <code>docs/DECISIONS.md</code>.
+    </p>
 {% endblock %}

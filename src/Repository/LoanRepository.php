@@ -40,6 +40,16 @@ class LoanRepository extends ServiceEntityRepository
         );
     }
 
+    public function countLoanedSince(\DateTimeImmutable $since): int
+    {
+        return (int) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->where('l.loanedAt >= :since')
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** @return list<Loan> */
     public function findOverdue(int $limit = 10): array
     {
@@ -94,6 +104,24 @@ class LoanRepository extends ServiceEntityRepository
             ->setParameter('member', $member)
             ->setParameter('status', LoanStatus::ACTIVE->value)
             ->orderBy('l.dueAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $loans;
+    }
+
+    /** @return list<Loan> */
+    public function findHistoryForMember(Member $member, int $limit = 25): array
+    {
+        /** @var list<Loan> $loans */
+        $loans = $this->createQueryBuilder('l')
+            ->where('l.member = :member')
+            ->andWhere('l.status != :active')
+            ->setParameter('member', $member)
+            ->setParameter('active', LoanStatus::ACTIVE->value)
+            ->orderBy('l.returnedAt', 'DESC')
+            ->addOrderBy('l.loanedAt', 'DESC')
+            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
 

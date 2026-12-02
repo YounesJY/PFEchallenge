@@ -197,14 +197,14 @@ class Loan
         return $this;
     }
 
-    public function isOverdueAt(\DateTimeImmutable $now): bool
+    public function isOverdueAt(\DateTimeInterface $now): bool
     {
         return LoanStatus::ACTIVE === $this->status
             && null !== $this->dueAt
             && $this->dueAt < $now;
     }
 
-    public function getLateDaysAt(\DateTimeImmutable $now): int
+    public function getLateDaysAt(\DateTimeInterface $now): int
     {
         if (!$this->isOverdueAt($now)) {
             return 0;

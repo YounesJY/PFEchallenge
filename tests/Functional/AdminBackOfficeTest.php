@@ -2,8 +2,10 @@
 
 namespace App\Tests\Functional;
 
+use App\Repository\UserRepository;
 use App\Tests\Support\RequiresDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -42,7 +44,7 @@ final class AdminBackOfficeTest extends WebTestCase
     #[DataProvider('pages')]
     public function testAdminPageIsServed(string $url, string $heading): void
     {
-        $client = static::createClient();
+        $client = $this->librarianClient();
         $client->request('GET', $url);
 
         self::assertResponseIsSuccessful();
@@ -51,7 +53,7 @@ final class AdminBackOfficeTest extends WebTestCase
 
     public function testWorkDetailShowsItsEditionsAndCopiesCounts(): void
     {
-        $client = static::createClient();
+        $client = $this->librarianClient();
         $client->request('GET', '/admin/works');
         self::assertResponseIsSuccessful();
 
@@ -66,10 +68,35 @@ final class AdminBackOfficeTest extends WebTestCase
 
     public function testPaginationKeepsTheListAccessible(): void
     {
-        $client = static::createClient();
+        $client = $this->librarianClient();
         $client->request('GET', '/admin/copies?page=2');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Exemplaires');
+    }
+
+    public function testAnonymousVisitorIsRedirectedToLogin(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/admin');
+
+        self::assertResponseRedirects('/connexion');
+    }
+
+    /**
+     * Le back-office est protégé par ROLE_BIBLIOTHECAIRE : on connecte
+     * l'utilisateur des fixtures avant chaque écran.
+     */
+    private function librarianClient(): KernelBrowser
+    {
+        $client = static::createClient();
+
+        $user = self::getContainer()->get(UserRepository::class)
+            ->findOneBy(['email' => 'bibliothecaire@mediatheque.test']);
+        self::assertNotNull($user, 'Le compte bibliothécaire des fixtures est absent.');
+
+        $client->loginUser($user);
+
+        return $client;
     }
 }

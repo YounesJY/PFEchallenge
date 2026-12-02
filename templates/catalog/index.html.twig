@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue — Réseau de médiathèques{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Catalogue du réseau</h1>
+            <p class="text-body-secondary mb-0">
+                {{ total }} œuvre{{ total > 1 ? 's' : '' }} — recherche par titre, auteur ou ISBN.
+            </p>
+        </div>
+    </div>
+
+    <form method="get" class="card card-body mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small" for="q">Recherche</label>
+                <input class="form-control" id="q" name="q" value="{{ term }}"
+                       placeholder="Titre, auteur ou ISBN-13">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small" for="categorie">Catégorie</label>
+                <select class="form-select" id="categorie" name="categorie">
+                    <option value="">Toutes</option>
+                    {% for item in categories %}
+                        <option value="{{ item.id }}" {{ category and category.id == item.id ? 'selected' }}>
+                            {{ item.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small" for="type">Support</label>
+                <select class="form-select" id="type" name="type">
+                    <option value="">Tous</option>
+                    {% for item in mediaTypes %}
+                        <option value="{{ item.value }}" {{ mediaType and mediaType == item ? 'selected' }}>
+                            {{ item.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-grow-1">Chercher</button>
+                <a class="btn btn-outline-secondary" href="{{ path('app_catalog_index') }}">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3">
+        {% for work in works %}
+            {% set stock = availability[work.id] ?? {'total': 0, 'sites': {}} %}
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="card h-100">
+                    {% if work.coverUrl %}
+                        <img src="{{ work.coverUrl }}" class="card-img-top object-fit-cover" style="height:180px"
+                             alt="Couverture de {{ work.title }}" loading="lazy">
+                    {% endif %}
+                    <div class="card-body d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">{{ work.mediaType.label }}</p>
+                        <h2 class="h6 card-title mb-1">
+                            <a class="stretched-link text-decoration-none"
+                               href="{{ path('app_catalog_show', {'id': work.id}) }}">{{ work.title }}</a>
+                        </h2>
+                        {% if work.subtitle %}<p class="small text-body-secondary mb-1">{{ work.subtitle }}</p>{% endif %}
+                        <p class="small mb-2">
+                            {% for contribution in work.contributions|slice(0, 3) %}
+                                {{ contribution.contributor.displayName }}{% if not loop.last %}, {% endif %}
+                            {% else %}
+                                <span class="text-body-secondary">Auteur inconnu</span>
+                            {% endfor %}
+                        </p>
+                        <div class="mt-auto d-flex flex-wrap gap-1">
+                            {% if stock.total > 0 %}
+                                <span class="badge text-bg-success">{{ stock.total }} disponible{{ stock.total > 1 ? 's' }}</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Aucun disponible</span>
+                            {% endif %}
+                            {% for site, count in stock.sites %}
+                                <span class="badge text-bg-light border">{{ site }} · {{ count }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="alert alert-secondary mb-0">Aucune œuvre ne correspond à cette recherche.</div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="mt-4" aria-label="Pagination du catalogue">
+            <ul class="pagination justify-content-center mb-0">
+                {% for p in 1..pages %}
+                    <li class="page-item {{ p == page ? 'active' }}">
+                        <a class="page-link"
+                           href="{{ path('app_catalog_index', {'q': term, 'categorie': category ? category.id : null, 'type': mediaType ? mediaType.value : null, 'page': p}) }}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

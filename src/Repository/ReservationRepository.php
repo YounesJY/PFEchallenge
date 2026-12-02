@@ -110,6 +110,39 @@ class ReservationRepository extends ServiceEntityRepository
         return $reservation;
     }
 
+    /** @return list<Reservation> */
+    public function findActiveForMember(Member $member): array
+    {
+        /** @var list<Reservation> $reservations */
+        $reservations = $this->createQueryBuilder('r')
+            ->where('r.member = :member')
+            ->andWhere('r.status IN (:statuses)')
+            ->setParameter('member', $member)
+            ->setParameter('statuses', [ReservationStatus::PENDING->value, ReservationStatus::READY->value])
+            ->orderBy('r.requestedAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $reservations;
+    }
+
+    /** @return list<Reservation> */
+    public function findHistoryForMember(Member $member, int $limit = 25): array
+    {
+        /** @var list<Reservation> $reservations */
+        $reservations = $this->createQueryBuilder('r')
+            ->where('r.member = :member')
+            ->andWhere('r.status NOT IN (:statuses)')
+            ->setParameter('member', $member)
+            ->setParameter('statuses', [ReservationStatus::PENDING->value, ReservationStatus::READY->value])
+            ->orderBy('r.requestedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return $reservations;
+    }
+
     public function countActiveForMember(Member $member): int
     {
         return (int) $this->createQueryBuilder('r')

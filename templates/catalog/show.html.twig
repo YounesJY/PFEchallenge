@@ -1,0 +1,151 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ work.title }} — Catalogue{% endblock %}
+
+{% block body %}
+    <nav aria-label="Fil d’Ariane" class="mb-3">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="{{ path('app_catalog_index') }}">Catalogue</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ work.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div>
+                            <p class="small text-body-secondary mb-1">
+                                {{ work.mediaType.label }}{% if work.category %} · {{ work.category.name }}{% endif %}
+                                {% if work.firstPublicationYear %} · {{ work.firstPublicationYear }}{% endif %}
+                            </p>
+                            <h1 class="h3 mb-1">{{ work.title }}</h1>
+                            {% if work.subtitle %}<p class="lead h6 text-body-secondary">{{ work.subtitle }}</p>{% endif %}
+                        </div>
+                        {% if work.coverUrl %}
+                            <img src="{{ work.coverUrl }}" alt="Couverture de {{ work.title }}"
+                                 class="rounded shadow-sm" style="max-height:160px">
+                        {% endif %}
+                    </div>
+
+                    <p class="mb-2">
+                        {% for contribution in work.contributions %}
+                            <span class="badge text-bg-light border">
+                                {{ contribution.contributor.displayName }}
+                                <span class="text-body-secondary">({{ contribution.role.label }})</span>
+                            </span>
+                        {% endfor %}
+                    </p>
+
+                    {% if work.description %}
+                        <p class="mb-0">{{ work.description }}</p>
+                    {% else %}
+                        <p class="text-body-secondary mb-0">Pas de résumé dans le catalogue.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header fw-semibold">Éditions et exemplaires</div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Édition</th><th>ISBN-13</th><th>Site</th><th>Cote</th><th>Statut</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for edition in work.editions %}
+                            {% for copy in edition.copies %}
+                                <tr>
+                                    <td>
+                                        {{ edition.publisher ?? 'Éditeur inconnu' }}
+                                        {% if edition.publicationYear %}<span class="text-body-secondary">({{ edition.publicationYear }})</span>{% endif %}
+                                    </td>
+                                    <td><code>{{ edition.isbn13 ?? '—' }}</code></td>
+                                    <td>{{ copy.site ? copy.site.name : '—' }}</td>
+                                    <td>{{ copy.inventoryCode }}</td>
+                                    <td>
+                                        {% if copy.status.value == 'AVAILABLE' %}
+                                            <span class="badge text-bg-success">Disponible</span>
+                                        {% elseif copy.status.value == 'ON_HOLD' %}
+                                            <span class="badge text-bg-info">Réservé</span>
+                                        {% elseif copy.status.value == 'LOANED' %}
+                                            <span class="badge text-bg-primary">Emprunté</span>
+                                        {% else %}
+                                            <span class="badge text-bg-secondary">{{ copy.status.label }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td>{{ edition.publisher ?? 'Éditeur inconnu' }}</td>
+                                    <td><code>{{ edition.isbn13 ?? '—' }}</code></td>
+                                    <td colspan="3" class="text-body-secondary">Aucun exemplaire</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="5" class="text-body-secondary">Aucune édition enregistrée.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header fw-semibold">Disponibilité</div>
+                <div class="card-body">
+                    {% if availability.total > 0 %}
+                        <p class="mb-2">
+                            <span class="badge text-bg-success">{{ availability.total }} exemplaire(s) disponible(s)</span>
+                        </p>
+                    {% else %}
+                        <p class="mb-2"><span class="badge text-bg-secondary">Aucun exemplaire disponible</span></p>
+                    {% endif %}
+
+                    <ul class="list-unstyled small mb-0">
+                        {% for site, count in availability.sites %}
+                            <li class="d-flex justify-content-between border-bottom py-1">
+                                <span>{{ site }}</span><span class="fw-semibold">{{ count }}</span>
+                            </li>
+                        {% else %}
+                            <li class="text-body-secondary">Tous les exemplaires sont sortis ou réservés.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header fw-semibold">Réserver cette œuvre</div>
+                <div class="card-body">
+                    {% if app.user and app.user.member %}
+                        <form method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('reserve' ~ work.id) }}">
+                            <label class="form-label small" for="pickupSite">Site de retrait</label>
+                            <select class="form-select mb-2" id="pickupSite" name="pickupSite" required>
+                                {% for site in sites %}
+                                    <option value="{{ site.id }}">{{ site.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-primary w-100">Réserver</button>
+                        </form>
+                        <p class="small text-body-secondary mt-2 mb-0">
+                            La file est commune aux deux sites ; l’exemplaire est mis de côté 3 jours
+                            quand il vous est attribué.
+                        </p>
+                    {% elseif app.user %}
+                        <p class="small text-body-secondary mb-0">
+                            Votre compte n’est pas rattaché à une fiche adhérent : contactez le personnel.
+                        </p>
+                    {% else %}
+                        <p class="small text-body-secondary">
+                            Les réservations sont réservées aux adhérents connectés.
+                        </p>
+                        <a class="btn btn-outline-primary w-100" href="{{ path('app_login') }}">Se connecter</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
