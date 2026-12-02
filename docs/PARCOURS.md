@@ -89,8 +89,9 @@ perdre le travail du bibliothécaire et créer des doublons invisibles.
 
 ## Le trajet d'une opération
 
-**Prêt.** `Admin\LoanController` → `LoanService::borrow()` dans `wrapInTransaction`. Les gardes
-sont dans cet ordre : formule, abonnement valide, suspension, exemplaire disponible et sur le
+**Prêt.** `Admin\LoanController` → `LoanService::borrow()` dans `wrapInTransaction`. La
+transaction verrouille l'adhérent puis l'exemplaire avant de lire leur état. Les gardes sont
+dans cet ordre : formule, abonnement valide, suspension, exemplaire disponible et sur le
 site, pas déjà prêté, quota de la formule, un seul exemplaire par œuvre. Si l'adhérent a une
 réservation `READY` sur l'œuvre, elle est honorée et liée au prêt. L'exemplaire passe `LOANED`.
 
@@ -157,8 +158,8 @@ fixtures. Un retour ou un import est visible immédiatement, mais laisse une tra
 - **Comment testez-vous sans réseau ?** `MockHttpClient` dans les tests d'import ; le client
   réel n'est appelé qu'en démonstration.
 - **Quelle est la limite du système ?** Trois choses, dites-les avant qu'on vous les trouve :
-  la concurrence sur la promotion FIFO, les fixtures à 300 œuvres au lieu de 8 000, et les
-  montants de pénalité non encaissés.
+  l'absence de test de concurrence multi-processus (les verrous sont en place), les fixtures à
+  300 œuvres au lieu de 8 000, et les montants de pénalité non encaissés.
 - **Pourquoi pas de contraintes `CHECK` ?** Le schéma doit rester lisible et portable ; les
   règles vivent dans les services, là où elles sont testées. La validation Doctrine couvre ce
   qui est structurel.

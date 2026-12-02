@@ -14,6 +14,7 @@ use App\Enum\MemberStatus;
 use App\Enum\ReservationStatus;
 use App\Repository\ReservationRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\LockMode;
 
 /**
  * Réservations réseau, au niveau de l'œuvre (voir docs/DECISIONS.md §4).
@@ -42,6 +43,11 @@ final class ReservationService
         $now ??= new \DateTimeImmutable();
 
         return $this->entityManager->wrapInTransaction(function () use ($member, $work, $pickupSite, $preferredEdition, $now): Reservation {
+            // Sérialise les réservations d'un même adhérent : le quota et le
+            // doublon sur une œuvre sont lus sur un état verrouillé.
+            $this->entityManager->lock($member, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($member);
+
             $plan = $member->getSubscriptionPlan()
                 ?? throw new DomainRuleException('Cet adhérent n’a pas de formule d’abonnement.');
 

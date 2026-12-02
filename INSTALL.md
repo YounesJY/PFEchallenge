@@ -27,7 +27,6 @@ chmod +x ~/.docker/cli-plugins/docker-compose
 
 ```bash
 git clone <dépôt> mediatheque && cd mediatheque
-cp .env.example .env.local          # facultatif : valeurs par défaut utilisables telles quelles
 docker compose up -d --build
 ```
 
@@ -36,14 +35,15 @@ Le point d'entrée du conteneur `app` :
 1. attend que MySQL réponde (`SELECT 1`) ;
 2. installe les dépendances Composer si `vendor/` est absent ;
 3. applique les migrations Doctrine (`RUN_MIGRATIONS=1`) ;
-4. prépare la base de test `mediatheque_test` (même migration) ;
+4. prépare la base de test `mediatheque_test` (les mêmes migrations) ;
 5. charge les fixtures de démonstration sur les deux bases (`LOAD_FIXTURES=1`) ;
 6. en mode `prod`, vide et reconstruit les caches puis compile les assets AssetMapper ;
 7. lance le serveur PHP intégré sur `0.0.0.0:8000`.
 
 La pile comprend trois conteneurs : `app` (serveur PHP), `db` (MySQL) et `worker`
 (`messenger:consume`, pour les imports par lot). Le worker attend que `/health` réponde avant
-de consommer.
+de consommer. Au-delà de cinq ISBN, l'import passe par la file ; en dessous, il reste dans la
+requête.
 
 L'application démarre en **production** par défaut : pas de barre de debug, pages d'erreur
 françaises, assets servis comme fichiers statiques. Pour développer :
@@ -92,7 +92,7 @@ Les fixtures créent :
 Recharger les données :
 
 ```bash
-docker compose exec app php bin/console doctrine:fixtures:load -n
+docker compose exec app php bin/console doctrine:fixtures:load -n --env=dev
 ```
 
 ## 4. Commandes utiles
@@ -112,7 +112,7 @@ docker compose exec app php bin/console debug:router
 |---|---|---|
 | `tests/Unit` | non | règles dérivées (retard, disponibilité, mise de côté), slugs, libellés, gardes de `LoanService`, ISBN, client et importeur Open Library |
 | `tests/Integration` | non | exécute les fixtures en mémoire et vérifie les métadonnées Doctrine (colonnes obligatoires, longueurs, unicité) |
-| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, chaque écran du back-office, catalogue public et réservation, espace adhérent (prolongation, annulation), import Open Library avec client simulé, parcours prêt → retour → file FIFO → suspension → transfert |
+| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, chaque écran du back-office, catalogue public et réservation, espace adhérent (prolongation, annulation), import Open Library avec client simulé, parcours prêt → retour → file FIFO → suspension → transfert. Ces tests sont **ignorés** avec un message explicite si MySQL ne répond pas. |
 
 La base `mediatheque_test` (voir `.env.test`) est créée et migrée automatiquement au
 démarrage, et remplie de fixtures si `LOAD_FIXTURES=1`.
@@ -135,9 +135,9 @@ docker compose up -d --build
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
-| `app` redémarre en boucle | MySQL pas encore prêt | attendre 30 s, `docker compose logs db` |
+| `app` redémarre en boucle | MySQL pas encore prêt | attendre jusqu'à 2 minutes, `docker compose logs db` |
 | `Connection refused` sur `/health` | base absente ou migrations non appliquées | `docker compose exec app php bin/console doctrine:migrations:migrate -n` |
-| Port 8000 occupé | autre service local | changer `APP_PORT` dans `.env.local` |
+| Port 8000 occupé | autre service local | changer `APP_PORT` dans `.env` (lu par Compose), ou lancer `APP_PORT=8080 docker compose up -d` |
 | Première construction très lente | téléchargement des images | relancer `docker compose up -d --build` (les couches sont en cache) |
 | `Access denied … mediatheque_test` | volume MySQL antérieur à `docker/mysql-init.sh` | `docker compose down -v` puis `up`, ou créer la base à la main (voir ci-dessous) |
 | Les imports par lot restent en attente | worker arrêté | `docker compose logs worker`, `docker compose restart worker` |
@@ -145,7 +145,7 @@ docker compose up -d --build
 Créer la base de test sur un volume existant :
 
 ```bash
-# mot de passe root par défaut : root (voir .env.local)
+# mot de passe root par défaut : root (voir .env)
 docker compose exec db mysql -uroot -proot -e \
   "CREATE DATABASE IF NOT EXISTS mediatheque_test; GRANT ALL PRIVILEGES ON mediatheque_test.* TO 'app'@'%';"
 docker compose exec app php bin/console doctrine:migrations:migrate -n --env=test
@@ -154,7 +154,9 @@ docker compose exec app php bin/console doctrine:fixtures:load -n --env=test
 
 ## 8. Variables d'environnement
 
-Voir `.env.example` : `APP_PORT`, `APP_SECRET`, `MYSQL_DATABASE`, `MYSQL_USER`,
-`MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `RUN_MIGRATIONS`, `LOAD_FIXTURES`, et pour le
-conteneur `MEDIATHEQUE_ENV` (`prod` par défaut) et `MEDIATHEQUE_DEBUG` (`0` par défaut).
-`APP_ENV`/`APP_DEBUG` du fichier `.env` ne concernent que la console Symfony.
+Voir `.env.example`. Docker Compose lit **`.env`** pour les valeurs d'interpolation
+(`APP_PORT`, `MYSQL_*`, `MEDIATHEQUE_ENV`, `MEDIATHEQUE_DEBUG`, `RUN_MIGRATIONS`,
+`LOAD_FIXTURES`). `.env.local` n'est lu que par Symfony (console et application), pas par
+Compose. `MEDIATHEQUE_ENV` vaut `prod` par défaut ; `APP_ENV`/`APP_DEBUG` ne concernent que la
+console Symfony. Pour un réglage ponctuel sans toucher aux fichiers :
+`APP_PORT=8080 docker compose up -d`.

@@ -7,6 +7,7 @@ use App\Entity\Reservation;
 use App\Entity\Work;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -70,6 +71,9 @@ class ReservationRepository extends ServiceEntityRepository
             ->addOrderBy('r.id', 'ASC')
             ->setMaxResults(1)
             ->getQuery()
+            // Deux retours simultanés ne doivent pas promouvoir la même
+            // réservation : la ligne est verrouillée jusqu'au commit.
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getOneOrNullResult();
 
         return $reservation;

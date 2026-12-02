@@ -12,6 +12,7 @@ use App\Enum\MemberStatus;
 use App\Repository\LoanRepository;
 use App\Repository\ReservationRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\LockMode;
 
 /**
  * Emprunts et prolongations.
@@ -35,6 +36,14 @@ final class LoanService
         $site ??= $copy->getSite() ?? throw new DomainRuleException('Cet exemplaire n’est rattaché à aucun site.');
 
         return $this->entityManager->wrapInTransaction(function () use ($copy, $member, $site, $now): Loan {
+            // Verrouille l'adhérent puis l'exemplaire : deux prêts simultanés
+            // du même exemplaire, ou deux prêts du même adhérent, passent en
+            // série et les gardes ci-dessous lisent l'état à jour.
+            $this->entityManager->lock($member, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($member);
+            $this->entityManager->lock($copy, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($copy);
+
             $plan = $member->getSubscriptionPlan()
                 ?? throw new DomainRuleException('Cet adhérent n’a pas de formule d’abonnement.');
 
@@ -104,6 +113,9 @@ final class LoanService
         $now ??= new \DateTimeImmutable();
 
         return $this->entityManager->wrapInTransaction(function () use ($loan, $now): Loan {
+            $this->entityManager->lock($loan, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($loan);
+
             if (LoanStatus::ACTIVE !== $loan->getStatus()) {
                 throw new DomainRuleException('Seul un prêt en cours peut être prolongé.');
             }

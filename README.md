@@ -30,9 +30,9 @@ docker compose up -d --build
 #    État du service: http://localhost:8000/health
 ```
 
-Au premier démarrage, l'entrypoint attend MySQL, applique la migration sur `mediatheque`,
-prépare `mediatheque_test` (même migration + fixtures), puis charge les fixtures si la table
-`site` est vide. Un second `docker compose up` ne recharge rien.
+Au premier démarrage, l'entrypoint attend MySQL, applique les migrations sur `mediatheque`,
+prépare `mediatheque_test` (les mêmes migrations + fixtures), puis charge les fixtures si la
+table `site` est vide. Un second `docker compose up` ne recharge rien.
 
 Le conteneur sert l'application en **production** : caches et assets compilés, pages d'erreur
 françaises, pas de barre de debug. Pour développer avec le rechargement des templates :
@@ -68,13 +68,13 @@ dans [`docs/DESIGN.md`](docs/DESIGN.md).
 
 | Niveau | État | Contenu |
 |---|---|---|
-| 1 — Modéliser | livré | 17 entités + 16 énumérations, migration initiale, ~3 000 objets de fixtures, back-office CRUD |
+| 1 — Modéliser | livré | 16 entités + 16 énumérations, migrations initiales, ~3 000 objets de fixtures, back-office CRUD |
 | 2 — Règles | livré | quotas et durées par formule, file FIFO, prolongation bloquée, pénalités, états des exemplaires, transferts, transactions |
 | 3 — Produit | livré | rôles et authentification, catalogue public, espace adhérent, statistiques |
 | 4 — API externe | livré | import Open Library par ISBN, unitaire et par lot, notices incomplètes et conflits |
 | 5 — Livrer | livré | `docker compose up` seul, migrations/fixtures automatiques, `INSTALL.md` |
 
-Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions),
+Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions pour le socle, puis la table de file),
 `schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
 `php bin/phpunit` → **77 tests, 2 562 assertions, aucun échec**. Le détail des écarts corrigés
 à cette occasion est en `docs/DECISIONS.md` §16.
@@ -161,7 +161,7 @@ connexion, quel que soit le tirage aléatoire des autres fiches.
 docker compose exec app php bin/phpunit                        # tout (77 tests)
 docker compose exec app php bin/phpunit tests/Unit             # sans base
 docker compose exec app php bin/phpunit tests/Integration      # fixtures en mémoire, sans base
-docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test
+docker compose exec app php bin/phpunit tests/Functional       # base mediatheque_test (ignorés si MySQL est absent)
 ```
 
 - `tests/Unit/` — prédicats du domaine, libellés d'énumérations, gardes de `LoanService`,
@@ -192,7 +192,7 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 - [`docs/MODELE.md`](docs/MODELE.md) — modèle de données (ERD Mermaid) et justification des choix
 - [`docs/DESIGN.md`](docs/DESIGN.md) — système de design : palette, typographie, composants et règles à suivre
 - [`docs/PARCOURS.md`](docs/PARCOURS.md) — ordre de lecture, réponses aux questions d'entretien, script de démo et checklist de livraison
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — journal daté des décisions (16 entrées), dont les
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — journal daté des décisions (19 sections), dont les
   réponses aux cinq « Questions à trancher »
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) — état d'avancement pour la session suivante
 - [`INSTALL.md`](INSTALL.md) — installation reproductible et dépannage
@@ -202,14 +202,14 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
 
 ```
 src/
-  Entity/        17 entités (Work → Edition → Copy, Member, Loan, Reservation, …)
+  Entity/        16 entités (Work → Edition → Copy, Member, Loan, Reservation, …)
   Enum/          16 énumérations avec libellés français
   Repository/    recherche catalogue, disponibilité, file FIFO, statistiques
   Service/       règles métier (niveaux 2 et 4), jamais dans les contrôleurs
   Controller/    Home, Health, Security, Catalog, MemberPortal, Admin/*
   Form/          formulaires du back-office et de l'import (libellés français)
   DataFixtures/  ReferenceFixtures → CatalogFixtures → CirculationFixtures
-migrations/      migration initiale (confirmée par migrations:diff)
+migrations/      schéma initial + file Messenger (confirmés par migrations:diff)
 docker/          entrypoint (attente DB, migrations, fixtures) + init MySQL (base de test)
 templates/       accueil, catalogue, espace adhérent, connexion, admin/
 tests/           Unit, Integration, Functional, Support
@@ -222,10 +222,11 @@ docker compose up -d --build                                  # démarrer
 docker compose logs -f app                                    # logs applicatifs
 docker compose exec app php bin/console <commande>            # console Symfony
 docker compose exec app php bin/console doctrine:migrations:migrate -n
-docker compose exec app php bin/console doctrine:fixtures:load -n
+docker compose exec app php bin/console doctrine:fixtures:load -n --env=dev
 docker compose exec app php bin/console doctrine:schema:validate
 docker compose exec app php bin/console lint:twig templates/
 docker compose exec app php bin/phpunit                       # tests
+docker compose logs -f worker                                 # file d'import
 docker compose down                                           # arrêter (données conservées)
 docker compose down -v                                        # arrêter et effacer la base
 ```

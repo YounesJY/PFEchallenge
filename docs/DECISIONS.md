@@ -46,13 +46,13 @@
 
 **Alternatives écartées.** `CHECK` et index uniques partiels : MySQL 8 ne connaît pas les index partiels, et les colonnes générées apparaissent comme une dérive dans `doctrine:schema:validate`, exigé par la feuille de route.
 
-**Conséquences.** Le niveau 2 doit verrouiller la ligne (`SELECT … FOR UPDATE`) au moment du prêt/retour, et un test d'intégration doit prouver le non-double-prêt.
+**Conséquences.** Les services verrouillent les lignes utiles en pessimiste : l'adhérent et l'exemplaire au prêt, le prêt au retour et à la prolongation, la première réservation en attente lors de la promotion FIFO. Deux opérations simultanées passent donc en série. Le non-double-prêt est couvert par les gardes et les tests fonctionnels ; une preuve de concurrence multi-processus n'est pas automatisée.
 
 ## 6. 2026-12-01 — États stockés vs états dérivés
 
 **Contexte.** « En retard », « pénalité active », « réservation expirée » peuvent être des colonnes ou des calculs.
 
-**Décision.** Stockés : les états qui changent sur action humaine (`Loan.status`, `Copy.status`, `Reservation.status`). Dérivés : le retard (`ACTIVE && dueAt < now`), le blocage (`Penalty ACTIVE et endsAt futur`), l'expiration d'une mise de côté (`holdsUntil < now`). Une commande `app:reservations:expire-holds` matérialise les expirations, sans dépendre d'un cron.
+**Décision.** Stockés : les états qui changent sur action humaine (`Loan.status`, `Copy.status`, `Reservation.status`). Dérivés : le retard (`ACTIVE && dueAt < now`), le blocage (`Penalty ACTIVE et endsAt futur`), l'expiration d'une mise de côté (`holdsUntil < now`). L'expiration se calcule à la lecture et via l'action « Expirer les mises de côté » du back-office, sans cron.
 
 **Alternatives écartées.** `LoanStatus.OVERDUE` stocké : deux vérités à synchroniser et un planificateur à faire tourner sur une machine fraîchement installée.
 
@@ -72,7 +72,7 @@
 
 ### Q2 — Un adhérent peut-il réserver un document disponible uniquement dans l'autre site ?
 
-**Décision.** **Oui, à l'échelle du réseau.** `Member.homeSite` est informatif ; `Reservation.pickupSite` est obligatoire et engage l'adhérent. Par défaut, l'adhérent est informé du site de retrait ; aucun transfert automatique n'est créé au niveau 1/2. Un transfert automatique (raison `RESERVATION_HOLD`) reste une extension prévue.
+**Décision.** **Oui, à l'échelle du réseau.** `Member.homeSite` est informatif ; `Reservation.pickupSite` est obligatoire et engage l'adhérent. Si l'exemplaire rendu n'est pas sur le site de retrait, le retour crée un transfert (`RESERVATION_HOLD`) et la réservation reste en attente jusqu'à la réception.
 
 **Justification.** Le réseau n'a de sens que si les collections circulent (« faire circuler les exemplaires d'un site à l'autre »). Interdire la réservation hors site rendrait cette exigence décorative et créerait deux catalogues de fait.
 
@@ -84,9 +84,9 @@
 
 **Décision.** **3 jours (72 h)** à compter de la mise de côté. Ensuite la réservation passe `EXPIRED` et l'exemplaire est proposé au réservataire suivant, sinon remis en rayon.
 
-**Justification.** Trois jours couvrent un week-end sans immobiliser un exemplaire une semaine ; c'est un délai courant en bibliothèque de quartier. La valeur est **globale** (paramètre `mediatheque.reservation.hold_days`), pas par formule : une seule réponse claire pour le correcteur, extensible en une colonne si besoin.
+**Justification.** Trois jours couvrent un week-end sans immobiliser un exemplaire une semaine ; c'est un délai courant en bibliothèque de quartier. La valeur est **globale** (`Reservation::HOLD_DAYS = 3`), pas par formule : une seule réponse claire pour le correcteur, extensible en une colonne si besoin.
 
-**Encodage.** `Reservation.holdsUntil = readyAt + 3j`, indexé ; vérification paresseuse à chaque lecture ; commande `app:reservations:expire-holds` ; rappel prévu à +24 h (`notifiedAt`).
+**Encodage.** `Reservation.holdsUntil = readyAt + 3j`, indexé ; vérification paresseuse à chaque lecture et via l'action du back-office ; `notifiedAt` est renseigné à la mise de côté.
 
 **Risque.** Faible. Un délai par formule serait plus fin mais n'apporte aucun point supplémentaire.
 
@@ -200,7 +200,7 @@ découverts à cette occasion sont consignés en §16.
 pouvait emprunter n'importe quoi. Le niveau 2 doit appliquer quotas, file d'attente,
 prolongations, pénalités et circulation, sans jamais mettre ces règles dans les contrôleurs.
 
-**Décision.** Six services dans `src/Service/`, chacun transactionnel
+**Décision.** Cinq services dans `src/Service/`, chacun transactionnel
 (`EntityManager::wrapInTransaction`), qui lèvent `DomainRuleException` avec un message
 français destiné à l'utilisateur :
 
@@ -267,7 +267,7 @@ rôle (le même écran filtre déjà selon les droits).
 **Conséquences.** Les tests fonctionnels se connectent avec `loginUser()` (pas de mot de
 passe en clair dans les tests) et vérifient qu'un visiteur anonyme est renvoyé vers
 `/connexion`. Un contrôle manuel a confirmé le cycle complet : formulaire, session, accès
-`/mon-compte`, accès refusé à `/mon-compte` pour un bibliothécaire.
+`/mon-compte`, un bibliothécaire sans fiche adhérent est renvoyé à l'accueil.
 
 ## 15. 2026-12-02 — Niveau 4 : Open Library propose, le catalogue décide
 
@@ -451,6 +451,9 @@ moyen de savoir où il s'était arrêté.
 un cron qui scrute une table maison (Messenger est déjà là) ; un worker dans le conteneur de
 l'application (un redémarrage du serveur tuerait le traitement en cours) ; `auto_setup=1`
 (le schéma changerait sans migration).
+
+La table `messenger_messages` n'est pas mappée par l'ORM ; `doctrine:schema:validate` et
+`migrations:diff` l'ignorent, ce qui a été vérifié après la migration.
 
 **Conséquences.** `docker compose up` lance trois services : `app`, `db`, `worker`. Le worker
 reprend les messages après un redémarrage, et la file se vide toute seule. En test, le même

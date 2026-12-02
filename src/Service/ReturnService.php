@@ -8,6 +8,7 @@ use App\Enum\CopyCondition;
 use App\Enum\CopyStatus;
 use App\Enum\LoanStatus;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\LockMode;
 
 /**
  * Retours : clôture du prêt, pénalité éventuelle, puis affectation FIFO.
@@ -34,6 +35,10 @@ final class ReturnService
         $now ??= new \DateTimeImmutable();
 
         return $this->entityManager->wrapInTransaction(function () use ($loan, $condition, $now): array {
+            // Un double retour ne doit pas créer deux pénalités.
+            $this->entityManager->lock($loan, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($loan);
+
             if (LoanStatus::ACTIVE !== $loan->getStatus()) {
                 throw new DomainRuleException('Ce prêt est déjà clôturé.');
             }

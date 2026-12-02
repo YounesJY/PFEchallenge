@@ -9,7 +9,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 ## 2. Stack & Architecture (Fixed)
 
 - **Backend:** Symfony 7.4, PHP 8.4 (Alpine `php84`), Doctrine ORM + Migrations, MySQL 8.4 (utf8mb4). App served by PHP's built-in server on `http://localhost:8000`; `db` is not published on the host.
-- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step). Design tokens and component overrides live in `assets/styles/app.css`; **Literata** and **Public Sans** are self-hosted in `assets/fonts/` (no CDN). Keep new screens consistent with `docs/DESIGN.md` (tokens, type, components) and `docs/DECISIONS.md` §17.
+- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node needed by the app; Node is used only for the skills CLI). Design tokens and component overrides live in `assets/styles/app.css`; **Literata** and **Public Sans** are self-hosted in `assets/fonts/` (no CDN). Keep new screens consistent with `docs/DESIGN.md` (tokens, type, components) and `docs/DECISIONS.md` §17.
 - **Runtime:** Docker Compose with **three services**: `app` (PHP 8.4 Alpine, built-in server), `db` (MySQL 8.4), `worker` (`messenger:consume`, async imports). Host has no PHP/Composer; **all PHP/Symfony/test commands run inside containers** (`docker compose exec app …`). Compose v2 required: `sudo apt install docker-compose` (or the CLI plugin binary in `~/.docker/cli-plugins/`).
 - **Domain Layers:** Keep business rules (loan quotas, FIFO reservations, renewal blocking, late penalties, damaged/lost handling, inter-site transfers) in dedicated Symfony Services (`src/Service/`), **not** inside controllers or Twig templates.
 
@@ -53,7 +53,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
 - Migrations & fixtures: `docker compose exec app php bin/console doctrine:migrations:migrate -n`; fixtures ship in a dev bundle, so load them with `--env=dev` (same database): `doctrine:fixtures:load -n --env=dev`. For the test database add `--env=test`.
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
 - Ad-hoc SQL: `docker compose exec app php bin/console dbal:run-sql "SELECT …"` (`doctrine:query:sql` does not exist in this DoctrineBundle).
-- Run tests: `docker compose exec app php bin/phpunit` (suites `tests/Unit` and `tests/Integration` need no database; `tests/Functional` uses `mediatheque_test`).
+- Run tests: `docker compose exec app php bin/phpunit` (suites `tests/Unit` and `tests/Integration` need no database; `tests/Functional` uses `mediatheque_test` and **skips** with an explicit message when MySQL is unreachable, so a green run needs the stack up).
 - Worker (async imports): `docker compose logs -f worker`; restart with `docker compose restart worker`.
 - Composer: `docker compose exec app composer require <pkg>`
 - Fresh-install check (Level 5): `docker compose down -v && docker compose up -d --build`
@@ -69,7 +69,7 @@ Status: levels 1–5 shipped and verified in production mode, including async ba
     - `domain-architect`: verify schema/rules against `docs/enonce/` and `docs/DECISIONS.md`.
     - `symfony-tester`: run PHPUnit and Doctrine schema validation inside Docker and report exact errors.
     - `reviewer`: inspect diffs for Symfony 7.4 correctness, transaction safety, and missing tests before committing.
-- **Verify everything:** Never trust a subagent summary blindly—inspect the diff and run `php bin/phpunit` after every change.
+- **Verify everything:** Never trust a subagent summary blindly. Inspect the diff and run `docker compose exec app php bin/phpunit` after every change.
 - **Skills (load with the `skill` tool):**
   - `frontend-design` — installed globally in `~/.agents/skills/frontend-design`. Use it for any new screen or redesign; pair it with `docs/DESIGN.md` (tokens, type, components) and `docs/DECISIONS.md` §17.
   - `no-ai-slop` — writing and editing (docs, UI copy).

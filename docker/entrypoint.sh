@@ -29,7 +29,7 @@ if [ -f bin/console ]; then
         wait_for_db && php bin/console doctrine:migrations:migrate -n --no-interaction \
             || echo "[entrypoint] migrations skipped (see logs above)" >&2
 
-        # Base dédiée aux tests fonctionnels (docs/INSTALL.md).
+        # Base dédiée aux tests fonctionnels (voir INSTALL.md).
         php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction >/dev/null 2>&1 || true
         php bin/console doctrine:migrations:migrate -n --env=test --no-interaction \
             || echo "[entrypoint] test database migration skipped" >&2
