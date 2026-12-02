@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accès refusé — Réseau de médiathèques{% endblock %}
+
+{% block body %}
+    <div class="py-5" style="max-width: 60ch">
+        <h1>Accès refusé</h1>
+        <p class="text-body-secondary">
+            Cette page est réservée aux comptes autorisés. Si vous pensez avoir les droits
+            nécessaires, connectez-vous avec le bon compte.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="btn btn-primary" href="{{ path('app_login') }}">Se connecter</a>
+            <a class="btn btn-outline-secondary" href="{{ path('app_home') }}">Retour à l’accueil</a>
+        </div>
+    </div>
+{% endblock %}

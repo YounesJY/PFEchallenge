@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable — Réseau de médiathèques{% endblock %}
+
+{% block body %}
+    <div class="py-5" style="max-width: 60ch">
+        <h1>Cette page n’existe pas</h1>
+        <p class="text-body-secondary">
+            Le lien est peut-être ancien, ou l’adresse comporte une erreur.
+            Le catalogue reste accessible.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="btn btn-primary" href="{{ path('app_catalog_index') }}">Chercher dans le catalogue</a>
+            <a class="btn btn-outline-secondary" href="{{ path('app_home') }}">Retour à l’accueil</a>
+        </div>
+    </div>
+{% endblock %}

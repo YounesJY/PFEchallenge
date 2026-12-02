@@ -385,6 +385,11 @@ médians, les cartes SaaS toutes identiques, les statistiques en gros chiffres c
 ce sont les motifs qui font lire une page comme générée. Ils ont été identifiés puis remplacés
 par des choix liés au sujet.
 
+**Pages d'erreur.** Trois gabarits aux couleurs de l'application remplacent les pages Symfony
+par défaut : 404 (« Cette page n'existe pas »), 403 (« Accès refusé ») et 500 (« Une erreur est
+survenue »). Ils ont été vérifiés en environnement `prod` (`APP_DEBUG=0)` : le 404 renvoie bien
+le gabarit maison.
+
 **Conséquences.** L'interface compte deux fichiers de police supplémentaires (~280 Ko) et une
 feuille de style d'environ 700 lignes qui surcharge Bootstrap. Aucune dépendance JavaScript
 n'est ajoutée : le menu mobile tient en dix lignes de script. Les captures ne font pas partie
