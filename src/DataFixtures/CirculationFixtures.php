@@ -90,6 +90,29 @@ final class CirculationFixtures extends Fixture implements DependentFixtureInter
             }
         }
 
+        // Le compte de démonstration reste utilisable en toutes circonstances :
+        // abonnement en cours, aucune suspension, prêts non en retard. Sans
+        // cela, un tirage malheureux empêcherait de tester réservation et
+        // prolongation lors de la visite guidée.
+        $demo = $members[0];
+        $demo->setSubscriptionStartDate(new \DateTimeImmutable('-2 months'))
+            ->setSubscriptionEndDate(new \DateTimeImmutable('+10 months'))
+            ->setStatus(MemberStatus::ACTIVE);
+
+        foreach ($penalties as $penalty) {
+            if ($penalty->getMember() === $demo && $penalty->isActiveAt(new \DateTimeImmutable())) {
+                $penalty->setStatus(PenaltyStatus::WAIVED);
+            }
+        }
+
+        foreach ($activeLoans as $loan) {
+            if ($loan->getMember() === $demo && $loan->isOverdueAt(new \DateTimeImmutable())) {
+                $loan->setDueAt(new \DateTimeImmutable('+7 days'));
+            }
+        }
+
+        $this->createDemoActivity($manager, $demo, $activeLoans);
+
         $manager->flush();
 
         printf(
@@ -98,6 +121,62 @@ final class CirculationFixtures extends Fixture implements DependentFixtureInter
             \count($activeLoans),
             \count($returnedLoans)
         );
+    }
+
+    /**
+     * Donne au compte de démonstration un prêt en cours et une réservation
+     * en attente, pour que l'espace adhérent montre la file et la
+     * prolongation dès la première connexion.
+     */
+    private function createDemoActivity(ObjectManager $manager, Member $demo, array $activeLoans): void
+    {
+        $now = new \DateTimeImmutable();
+
+        // Le compte de démonstration garde un prêt en cours : on lui affecte
+        // un prêt existant plutôt que d'en créer un, pour ne pas gonfler les
+        // volumes documentés.
+        $loan = null;
+        foreach ($activeLoans as $candidate) {
+            if ($candidate->getMember() === $demo) {
+                $loan = $candidate;
+                break;
+            }
+        }
+
+        if (null === $loan) {
+            foreach ($activeLoans as $candidate) {
+                if ($candidate->getCopy()?->getSite() === $demo->getHomeSite()) {
+                    $loan = $candidate;
+                    break;
+                }
+            }
+            $loan ??= $activeLoans[0] ?? null;
+            $loan?->setMember($demo);
+        }
+
+        if (null !== $loan && $loan->isOverdueAt($now)) {
+            $loan->setDueAt($now->modify('+10 days'))->setRenewCount(0);
+        }
+
+        $loanedWork = $loan?->getCopy()?->getEdition()?->getWork();
+        $site = $demo->getHomeSite() ?? $loan?->getSite();
+
+        foreach ($this->availableCopies($manager) as $copy) {
+            $work = $copy->getEdition()?->getWork();
+            if (null === $work || $work === $loanedWork || null === $site) {
+                continue;
+            }
+
+            $manager->persist((new Reservation())
+                ->setMember($demo)
+                ->setWork($work)
+                ->setPickupSite($site)
+                ->setPreferredEdition($copy->getEdition())
+                ->setStatus(ReservationStatus::PENDING)
+                ->setRequestedAt($now->modify('-2 days')));
+
+            return;
+        }
     }
 
     /** @param list<Site> $sites @param list<SubscriptionPlan> $plans @return list<Member> */

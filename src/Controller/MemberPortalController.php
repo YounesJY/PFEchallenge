@@ -30,6 +30,7 @@ final class MemberPortalController extends AbstractController
     public function index(
         LoanRepository $loans,
         ReservationRepository $reservations,
+        ReservationService $reservationService,
         PenaltyService $penalties,
         EntityManagerInterface $entityManager,
     ): Response {
@@ -41,7 +42,7 @@ final class MemberPortalController extends AbstractController
         $activeReservations = $reservations->findActiveForMember($member);
         $positions = [];
         foreach ($activeReservations as $reservation) {
-            $positions[(int) $reservation->getId()] = $reservations->queuePosition($reservation);
+            $positions[(int) $reservation->getId()] = $reservationService->queuePosition($reservation);
         }
 
         return $this->render('portal/index.html.twig', [
