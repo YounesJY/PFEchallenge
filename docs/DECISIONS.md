@@ -190,6 +190,10 @@ livrer sans aucune vérification des fixtures (risque de démonstration cassée 
 suivante. Le test en mémoire reste utile ensuite : il tourne en une seconde et protège les
 fixtures contre toute régression, sans base de données.
 
+**Suivi (2026-12-02).** L'image a finalement été obtenue blob par blob puis chargée avec
+`docker load`. La migration, `schema:validate` et `migrations:diff` sont verts ; les écarts
+découverts à cette occasion sont consignés en §16.
+
 ## 13. 2026-12-02 — Règles du niveau 2 (services métier)
 
 **Contexte.** Le niveau 1 livre le modèle et le back-office, sans aucune règle : n'importe qui
@@ -226,3 +230,106 @@ stocker un rang de réservation (le rang se déduit de `requestedAt, id`).
 retourner avec état, déclarer perdu, réserver, annuler, expirer, transférer). Les tests
 unitaires couvrent les gardes de `LoanService` sans base ; les parcours complets
 (prêt → retour → file, transfert) se vérifient sur MySQL.
+
+## 14. 2026-12-02 — Niveau 3 : un seul compte, trois usages
+
+**Contexte.** Jusqu'ici le back-office était ouvert à tous. Le niveau 3 demande une
+authentification, un catalogue public, un espace adhérent et des statistiques.
+
+**Décision.**
+
+1. **Un formulaire de connexion unique** (`/connexion`) pour les trois rôles. Le fournisseur
+   Doctrine lit `User.email` ; le mot de passe est haché par `password_hashers: 'auto'`.
+   La hiérarchie `ROLE_ADMIN > ROLE_BIBLIOTHECAIRE > ROLE_ADHERENT` évite de dupliquer les
+   règles d'accès. `access_control` protège `/admin` (`ROLE_BIBLIOTHECAIRE`) et
+   `/mon-compte` (`ROLE_ADHERENT`) ; le catalogue reste public.
+2. La CSRF des formulaires est **stateless** (`config/packages/csrf.yaml`), comme dans le
+   squelette Symfony 7.4 : le navigateur envoie `Origin`/`Sec-Fetch-Site`, le serveur valide
+   l'origine, et le contrôleur JS remplit le jeton pour les clients sans en-tête d'origine.
+3. **Catalogue public** (`/catalogue`, `/catalogue/{id}`) : recherche par titre, auteur,
+   ISBN-10/13 ; filtres catégorie et type de document ; pagination. La disponibilité est
+   calculée **par site** à partir des exemplaires `AVAILABLE` et `isLoanable` : aucun compteur
+   stocké, donc aucune désynchronisation possible. La réservation exige un compte et un site
+   de retrait.
+4. **Espace adhérent** (`/mon-compte`) : prêts en cours avec retard et prolongation, file de
+   réservations avec rang calculé, historique, pénalités, jauges de quota. Le contrôleur ne
+   fait que de l'affichage : toute écriture passe par les services du niveau 2.
+5. **Statistiques** (`/admin`) : taux de rotation sur 12 mois (prêts / exemplaires), œuvres
+   les plus empruntées, œuvres jamais empruntées (`LEFT JOIN` + `HAVING COUNT(loan.id) = 0`).
+6. **Comptes de démonstration stables** créés par les fixtures :
+   `adherent@`, `bibliothecaire@`, `admin@mediatheque.test`, mot de passe `password`.
+
+**Alternatives écartées.** Trois formulaires de connexion (trois fois plus de surface à
+sécuriser) ; un compteur `availableCopies` sur `Edition` (source de vérité concurrente) ;
+des rôles enum stockés en base (la hiérarchie Symfony suffit) ; une page d'administration par
+rôle (le même écran filtre déjà selon les droits).
+
+**Conséquences.** Les tests fonctionnels se connectent avec `loginUser()` (pas de mot de
+passe en clair dans les tests) et vérifient qu'un visiteur anonyme est renvoyé vers
+`/connexion`. Un contrôle manuel a confirmé le cycle complet : formulaire, session, accès
+`/mon-compte`, accès refusé à `/mon-compte` pour un bibliothécaire.
+
+## 15. 2026-12-02 — Niveau 4 : Open Library propose, le catalogue décide
+
+**Contexte.** L'énoncé demande un import par ISBN (unitaire et par lot) qui gère les notices
+incomplètes et les conflits, sans jamais écraser une donnée validée par un bibliothécaire.
+
+**Décision.**
+
+1. **Client** : une seule requête par ISBN sur
+   `https://openlibrary.org/api/books?bibkeys=ISBN:<isbn>&jscmd=data&format=json`, délai de
+   10 s. La réponse contient titre, sous-titre, auteurs, éditeur, date, pages, couverture et
+   clés édition/œuvre : pas de second appel, donc pas de fenêtre d'incohérence entre deux
+   réponses.
+2. **ISBN-13 est la seule clé de rapprochement.** `IsbnNormalizer` retire les séparateurs,
+   convertit un ISBN-10 valide en ISBN-13 et **refuse** une clé de contrôle fausse avant tout
+   appel réseau. Un ISBN invalide est journalisé `ERROR`, il ne part jamais sur le réseau.
+3. **Le catalogue gagne toujours** : si une édition porte déjà l'ISBN-13, le journal écrit
+   `CONFLICT` et rien n'est modifié (ni titre, ni éditeur, ni couverture).
+4. **Pas de titre = rien à créer.** Une notice sans titre est journalisée `PARTIAL` et
+   n'écrit aucune entité : importer un document sans titre polluerait le catalogue.
+5. **Notice incomplète = importée mais signalée** : `Edition.needsReview = true` et
+   `MetadataSource::OPEN_LIBRARY_PARTIAL`, avec les champs absents conservés dans le journal.
+   Le bibliothécaire peut compléter ensuite ; la donnée n'est pas perdue.
+6. **Auteurs dédupliqués** par nom normalisé (`Contributor` + `WorkContribution`), position
+   conservée. Une édition dont la clé d'œuvre Open Library est connue rejoint l'œuvre
+   existante au lieu d'en créer une seconde.
+7. **Réseau indisponible ≠ erreur bloquante** : toute exception HTTP est convertie en
+   `ERROR` journalisé ; le back-office continue de fonctionner hors ligne.
+
+**Alternatives écartées.** `search.json` (correspondance floue, plusieurs requêtes, risque de
+mauvais rapprochement) ; l'endpoint `editions` (deux appels par ISBN) ; écraser l'édition
+existante (contraire à la règle « propose seulement ») ; importer une notice sans titre
+(catalogue pollué).
+
+**Conséquences.** L'écran `/admin/imports` accepte un ISBN sur une ligne ou un lot (une ligne
+par ISBN), affiche le journal avec le statut, le message, l'édition liée et l'auteur de
+l'import. Chaque tentative laisse une trace dans `import_log`, y compris les échecs.
+
+## 16. 2026-12-02 — Vérification MySQL réelle et corrections de schéma
+
+**Contexte.** L'image `mysql:8.4` n'ayant jamais abouti via `docker pull`, elle a été
+téléchargée blob par blob depuis le registre, réassemblée en archive puis chargée avec
+`docker load`. La chaîne complète (migration → fixtures → tests) a alors tourné pour de vrai.
+
+**Résultat.** `doctrine:migrations:migrate` applique les 48 instructions, `schema:validate`
+répond « in sync », `migrations:diff` répond « No changes detected », `fixtures:load` charge
+les trois jeux, et `php bin/phpunit` termine à **60 tests / 2463 assertions**, sans échec.
+
+**Écarts corrigés à cette occasion.**
+
+| Symptôme | Cause | Correction |
+|---|---|---|
+| `1064 ... near 'condition, is_loanable...'` | `condition` est un mot réservé MySQL 8 | colonne renommée `copy_condition` (migration éditée, projet non publié) |
+| futur `TypeError` à l'hydratation | colonnes `date` mappées sur `DateTimeImmutable` | `type: 'date_immutable'` |
+| 404 sur le lien « Formules » | route `/subscription/plan` au lieu de `/admin/subscription-plans` | préfixe corrigé |
+| `Duplicate entry ... for key app_user.UNIQ_...` | les fixtures créaient deux comptes pour un même adhérent | index décalé de 1 |
+| pénalité de retard toujours à 0 | `registerLateReturn()` appelé après `status = RETURNED` | pénalité calculée avant la clôture |
+| « abonnement expiré » pour un suspendu | `isSubscriptionValidAt()` confondait statut et dates | la méthode ne contrôle plus que les dates |
+| commande `doctrine:query:sql` inconnue | renommée dans DoctrineBundle récent | `dbal:run-sql` (entrypoint inclus) |
+| `Access denied ... mediatheque_test` | base de test non créée pour l'utilisateur applicatif | `docker/mysql-init.sh` monté dans `docker-entrypoint-initdb.d` |
+
+**Conséquences.** Le niveau 1 n'a plus de réserve : la migration initiale est confirmée par
+la base. Toute modification future du mapping passe par une nouvelle migration, jamais par
+l'édition de celle-ci. Le script d'initialisation MySQL rend la création de la base de test
+reproductible sur un volume neuf.

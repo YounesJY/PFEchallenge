@@ -36,9 +36,12 @@ Le point d'entrée du conteneur `app` :
 1. attend que MySQL réponde (`SELECT 1`) ;
 2. installe les dépendances Composer si `vendor/` est absent ;
 3. applique les migrations Doctrine (`RUN_MIGRATIONS=1`) ;
-4. charge les fixtures de démonstration (`LOAD_FIXTURES=1`) ;
-5. prépare la base de test `mediatheque_test` ;
+4. prépare la base de test `mediatheque_test` (même migration) ;
+5. charge les fixtures de démonstration sur les deux bases (`LOAD_FIXTURES=1`) ;
 6. lance le serveur PHP intégré sur `0.0.0.0:8000`.
+
+La création de `mediatheque_test` et les droits de l'utilisateur applicatif sont assurés par
+`docker/mysql-init.sh`, exécuté par MySQL **uniquement sur un volume vierge**.
 
 Suivre l'avancement :
 
@@ -67,7 +70,7 @@ Les fixtures créent :
 | Réservations | 45 (en attente, prêtes, honorées, expirées, annulées) |
 | Transferts | 16 |
 | Pénalités | 26 (dont 11 actives) |
-| Comptes | 2 professionnels + 5 adhérents (`password` pour tous) |
+| Comptes | 8 : 2 professionnels, `adherent@mediatheque.test` et 5 adhérents (`password` pour tous) |
 | Journal d'import | 12 entrées |
 
 Recharger les données :
@@ -91,9 +94,9 @@ docker compose exec app php bin/console debug:router
 
 | Suite | Base de données | Contenu |
 |---|---|---|
-| `tests/Unit` | non | règles dérivées (retard, disponibilité, mise de côté), slugs, libellés français |
+| `tests/Unit` | non | règles dérivées (retard, disponibilité, mise de côté), slugs, libellés, gardes de `LoanService`, ISBN, client et importeur Open Library |
 | `tests/Integration` | non | exécute les fixtures en mémoire et vérifie les métadonnées Doctrine (colonnes obligatoires, longueurs, unicité) |
-| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, un test de fumée par écran du back-office |
+| `tests/Functional` | oui (`mediatheque_test`) | accueil, `/health`, chaque écran du back-office, redirections d'authentification, parcours prêt → retour → file FIFO → suspension → transfert |
 
 La base `mediatheque_test` (voir `.env.test`) est créée et migrée automatiquement au
 démarrage, et remplie de fixtures si `LOAD_FIXTURES=1`.
@@ -120,6 +123,17 @@ docker compose up -d --build
 | `Connection refused` sur `/health` | base absente ou migrations non appliquées | `docker compose exec app php bin/console doctrine:migrations:migrate -n` |
 | Port 8000 occupé | autre service local | changer `APP_PORT` dans `.env.local` |
 | Première construction très lente | téléchargement des images | relancer `docker compose up -d --build` (les couches sont en cache) |
+| `Access denied … mediatheque_test` | volume MySQL antérieur à `docker/mysql-init.sh` | `docker compose down -v` puis `up`, ou créer la base à la main (voir ci-dessous) |
+
+Créer la base de test sur un volume existant :
+
+```bash
+# mot de passe root par défaut : root (voir .env.local)
+docker compose exec db mysql -uroot -proot -e \
+  "CREATE DATABASE IF NOT EXISTS mediatheque_test; GRANT ALL PRIVILEGES ON mediatheque_test.* TO 'app'@'%';"
+docker compose exec app php bin/console doctrine:migrations:migrate -n --env=test
+docker compose exec app php bin/console doctrine:fixtures:load -n --env=test
+```
 
 ## 8. Variables d'environnement
 

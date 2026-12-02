@@ -2,81 +2,76 @@
 
 ## Goal
 
-Session 2 livre le **niveau 1 (Modéliser)** : modèle de données complet, migration initiale,
-fixtures réalistes, back-office CRUD. La session 3 attaque le **niveau 2 (Règles)** : quotas,
-file FIFO, prolongations, pénalités et transitions d'état, dans `src/Service/`.
+L'application est **complète** : niveaux 1 à 5 livrés et vérifiés sur MySQL 8.4. Ce document
+décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'historique.
 
-## Done (session 2)
+## État vérifié (2026-12-02)
 
-- **Modèle** : 17 entités (`src/Entity/`) et 16 énumérations avec libellé français
-  (`src/Enum/`), conformes à `docs/MODELE.md`. `doctrine:schema:validate --skip-sync` est vert.
-- **Migration** : `migrations/Version20261201230000.php` (48 instructions : 17 tables,
-  index, clés étrangères) générée depuis le mapping avec
-  `doctrine:schema:create --dump-sql`.
-- **Fixtures** : `ReferenceFixtures` (2 sites, 22 catégories, 4 formules) →
-  `CatalogFixtures` (300 œuvres, 400 éditions, 700 exemplaires, 180 contributeurs) →
-  `CirculationFixtures` (200 adhérents, 60 prêts en cours, 200 prêts passés, 45 réservations,
-  16 transferts, 26 pénalités, 7 comptes, 12 journaux d'import). Un seul `flush` par étape,
-  pas de `clear()`.
-- **Back-office** (`/admin`) : tableau de bord (compteurs, prêts par site, file de réservations,
-  exemplaires à surveiller), CRUD complet pour Site, Category, Work, Edition, Copy, Member,
-  SubscriptionPlan, listes paginées en lecture seule pour Loan, Reservation, Transfer, Penalty.
-  Formulaires et gabarits en français, thème de formulaire Bootstrap 5.
-- **Tests** : `tests/Unit` (retard dérivé, disponibilité, mise de côté, slugs, libellés) et
-  `tests/Integration/FixturesIntegrityTest.php` (fixtures exécutées en mémoire, contrôlées via
-  les métadonnées Doctrine). `tests/Functional/AdminBackOfficeTest.php` couvre chaque écran
-  (nécessite MySQL).
-- **Livraison** : `INSTALL.md` rédigé, `compose.yaml` charge migrations puis fixtures au premier
-  démarrage (uniquement sur base vide), base `mediatheque_test` préparée automatiquement.
+| Vérification | Résultat |
+|---|---|
+| `docker compose down -v && docker compose up -d` (volume neuf) | entrypoint : attente DB, migration dev + test, fixtures dev + test, serveur démarré |
+| `doctrine:schema:validate` | mapping correct, schéma **in sync** |
+| `doctrine:migrations:diff` | « No changes detected » |
+| `doctrine:fixtures:load -n` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
+| `php bin/phpunit` | **60 tests, 2 463 assertions, 0 échec** |
+| `lint:twig` / `lint:container` / `cache:clear` | verts (61 gabarits) |
+| Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
 
-## À faire en priorité (session 3)
+## Ce qui est livré
 
-1. **Vérifier MySQL** (bloqué ce soir par le téléchargement de l'image) :
-   ```bash
-   docker compose up -d --build            # attendre « database ready »
-   docker compose exec app php bin/console doctrine:migrations:migrate -n
-   docker compose exec app php bin/console doctrine:schema:validate      # doit être « in sync »
-   docker compose exec app php bin/console doctrine:migrations:diff      # doit dire « no changes »
-   docker compose exec app php bin/console doctrine:fixtures:load -n
-   docker compose exec app php bin/phpunit                               # tests fonctionnels inclus
-   ```
-   Si `migrations:diff` produit du SQL, corriger la migration initiale (pas de nouvelle
-   migration : le niveau 1 n'est pas encore publié).
-2. **Niveau 2 — services métier** dans `src/Service/` (jamais dans les contrôleurs) :
-   `LoanService` (quota `maxConcurrentLoans`, durée `loanDurationDays`, membre suspendu),
-   `ReturnService` (affectation FIFO au premier `PENDING`, mise de côté 3 jours),
-   `RenewalService` (blocage si réservation en attente, `maxRenewals`),
-   `ReservationService` (FIFO `requestedAt, id`, expiration paresseuse),
-   `PenaltyService` (retard → `suspensionDays`, plafond), `TransferService`.
-   Chaque transition d'état dans une transaction (`EntityManager::wrapInTransaction`).
-3. **Tests niveau 2** : un test par règle (quota atteint, renouvellement bloqué, FIFO après
-   retour, suspension active refusée, exemplaire perdu/abîmé), plus les formulaires de prêt
-   et de retour côté back-office.
+- **Niveau 1** — 17 entités (`Work → Edition → Copy`), 16 énumérations, migration initiale
+  (48 instructions), fixtures réalistes, back-office CRUD complet.
+- **Niveau 2** — `src/Service/` : `LoanService`, `ReturnService`, `ReservationService`,
+  `TransferService`, `PenaltyService`, tous transactionnels et testés.
+- **Niveau 3** — connexion unique (`/connexion`), hiérarchie de rôles, catalogue public,
+  espace adhérent (`/mon-compte`), statistiques du tableau de bord.
+- **Niveau 4** — import Open Library (`/admin/imports`) : `IsbnNormalizer`,
+  `OpenLibraryClient`, `OpenLibraryImporter`, journal `import_log`.
+- **Niveau 5** — `docker compose up -d --build` suffit ; `INSTALL.md`, `.env.example`,
+  `Dockerfile`, `docker/entrypoint.sh`, `docker/mysql-init.sh`.
 
-## Open questions
+## Décisions récentes à connaître
 
-- Codes définitifs des sites : `MED-CENTRE` / `MED-NORD` (choisis, à confirmer).
-- Nombre de jours de suspension par défaut : retard = 1 j/jour plafonné à 30, abîmé = 7,
-  perdu = 30 (voir `docs/DECISIONS.md` §8).
-- Faut-il un historique d'abonnement ? Non : `Member` porte l'abonnement courant
-  (décision verrouillée).
+- `docs/DECISIONS.md` §14 (sécurité et produit), §15 (Open Library : propose, ne décide pas),
+  §16 (vérification MySQL et corrections de schéma).
+- La colonne `Copy.condition` s'appelle **`copy_condition`** en base : `condition` est un mot
+  réservé MySQL 8.
+- Les dates sont mappées en `date_immutable` pour rester compatibles avec `DateTimeImmutable`.
+- `doctrine:query:sql` n'existe pas dans ce DoctrineBundle : utiliser **`dbal:run-sql`**
+  (l'entrypoint est à jour).
+- La CSRF est stateless (squelette Symfony 7.4) : un navigateur valide par `Origin` /
+  `Sec-Fetch-Site`, un client sans en-tête d'origine doit fournir le cookie
+  `csrf-token_<jeton>=csrf-token`.
 
-## Environment notes
+## Reste à faire (qualité, pas fonctionnalité)
 
-- Compose v2 : `~/.docker/cli-plugins/docker-compose` (v5.8.1). `sudo apt install
-  docker-compose` exige un mot de passe.
-- Lien plafonné à 20–40 Ko/s : l'image `mysql:8.4` (~230 Mo) n'a **pas** pu être téléchargée ;
-  c'est la seule raison pour laquelle les vérifications MySQL restent à faire.
-- Toutes les commandes PHP passent par Docker (`docker compose exec app …` ou
-  `docker run --rm -v "$PWD:/app" --entrypoint php mediatheque-app …`).
-- Les métadonnées Doctrine sont en cache dans `var/cache/dev` : `cache:clear` après toute
-  modification d'entité.
+1. **Couverture** : ajouter des tests fonctionnels pour `/catalogue` (recherche, filtres,
+   réservation) et `/mon-compte` (prolongation, annulation). Le parcours prêt/retour est déjà
+   couvert par `LendingWorkflowTest`.
+2. **Import en masse** : le lot est traité en série dans la requête HTTP ; au-delà de quelques
+   dizaines d'ISBN, passer par un message asynchrone (le Messenger n'est pas installé).
+3. **Pagination du journal d'import** : `ImportLogRepository` renvoie aujourd'hui les 50
+   dernières tentatives.
+4. **Livrables externes** : note de concept PDF (1 page) et archive ZIP des traces IA
+   (`opencode session export <session-id> --sanitize`).
 
-## Files
+## Environnement
+
+- Compose v2 via `~/.docker/cli-plugins/docker-compose` (v5.8.1).
+- L'image `mysql:8.4` a été obtenue blob par blob puis chargée avec `docker load`
+  (`/home/unisjy/mysql-image/`), car `docker pull` réinitialisait la connexion.
+- Toutes les commandes PHP passent par Docker : `docker compose exec app …`.
+- Métadonnées Doctrine en cache dans `var/cache/dev` : `cache:clear` après toute modification
+  d'entité ou de configuration.
+- La base de test `mediatheque_test` est créée par `docker/mysql-init.sh`, monté dans
+  `/docker-entrypoint-initdb.d` (ne s'exécute que sur un volume vierge).
+
+## Fichiers clés
 
 - `src/Entity/`, `src/Enum/`, `src/Repository/`, `src/Form/`, `src/DataFixtures/`
-- `src/Controller/Admin/` (dashboard, 7 CRUD, 4 listes, trait `PaginatesAdminList`)
-- `templates/admin/` (layout, dashboard, `_pagination`, `_delete_form`, 7 CRUD, 4 listes)
-- `migrations/Version20261201230000.php`
-- `tests/Unit/`, `tests/Integration/`, `tests/Support/`, `tests/Functional/AdminBackOfficeTest.php`
+- `src/Service/` — règles métier et import
+- `src/Controller/` — `Home`, `Health`, `Security`, `Catalog`, `MemberPortal`, `Admin/*`
+- `templates/` — `base`, `home`, `catalog/`, `portal/`, `security/`, `admin/`
+- `tests/Unit/`, `tests/Integration/`, `tests/Functional/`, `tests/Support/`
+- `migrations/Version20261201230000.php`, `docker/entrypoint.sh`, `docker/mysql-init.sh`
 - `docs/MODELE.md`, `docs/DECISIONS.md`, `INSTALL.md`, `README.md`, `AGENTS.md`

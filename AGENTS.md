@@ -24,13 +24,15 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 - Fixtures target **~300 works / ~700 copies** (the spec asks for "quelques centaines", not 8 000).
 - No raw `CHECK` constraints or generated columns: `doctrine:schema:validate` must stay green.
 
-## 3. Cumulative Roadmap (Ship Clean Levels First)
+## 3. Cumulative Roadmap — all five levels delivered (2026-12-02)
 
 1. **Level 1 — Modéliser:** Domain entities (Works, Editions, Copies, Sites, Members, SubscriptionPlans, Loans, Reservations, Transfers, Penalties), migrations, realistic `DoctrineFixtures`, CRUD back-office.
 2. **Level 2 — Règles:** Enforce tier quotas/durations, FIFO reservation queue on return, renewal blocked when reserved, late penalties, lost/damaged copy states, DB transactions for critical state changes, PHPUnit tests.
 3. **Level 3 — Produit:** Auth & roles (`ROLE_ADHERENT`, `ROLE_BIBLIOTHECAIRE`, `ROLE_ADMIN`), public catalog search, member portal (loans, reservations, history), librarian dashboard & stats (turnover rate, top borrowed, never borrowed).
 4. **Level 4 — API Externe:** Open Library API integration by ISBN (title, authors, publisher, cover) — single & batch import handling incomplete/conflicting metadata.
 5. **Level 5 — Livrer:** Single-command `docker compose up` + auto/one-command migrations & fixtures + `INSTALL.md` tested from scratch.
+
+Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and the remaining quality items (catalogue/portal functional tests, async batch import).
 
 ## 4. Repo Deliverables (Required by Grading Rubric)
 
@@ -48,6 +50,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 - Symfony console: `docker compose exec app php bin/console <cmd>`
 - Migrations & fixtures: `docker compose exec app php bin/console doctrine:migrations:migrate -n` & `doctrine:fixtures:load -n`
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
+- Ad-hoc SQL: `docker compose exec app php bin/console dbal:run-sql "SELECT …"` (`doctrine:query:sql` does not exist in this DoctrineBundle).
 - Run tests: `docker compose exec app php bin/phpunit` (suites `tests/Unit` and `tests/Integration` need no database; `tests/Functional` uses `mediatheque_test`).
 - Composer: `docker compose exec app composer require <pkg>`
 - Fresh-install check (Level 5): `docker compose down -v && docker compose up -d --build`
@@ -69,11 +72,13 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 
 - **Git history is graded (15 pts):** Commit frequently with clear messages. **NEVER** `git rebase`, `git commit --amend`, squash, or `git push --force` on `main`. Signal AI-assisted commits (e.g., `Co-authored-by:` or commit body note).
 - **Never commit secrets:** Keep `.env.local` and API tokens out of Git and AI trace exports.
-- **Never invent schema or API behavior:** Read the actual entity/migration/Open Library response first. The initial migration was generated from the mapping with `doctrine:schema:create --dump-sql` (see `docs/DECISIONS.md` §12) because MySQL was unavailable; it must be confirmed with `doctrine:migrations:diff` (expect "no changes") as soon as the database runs.
+- **Never invent schema or API behavior:** Read the actual entity/migration/Open Library response first. The initial migration was generated from the mapping with `doctrine:schema:create --dump-sql` (see `docs/DECISIONS.md` §12) and is now confirmed by `doctrine:migrations:diff` ("no changes", §16); any further mapping change needs a **new** migration.
+- **MySQL reserved words:** `Copy.condition` is stored in the `copy_condition` column for that reason. Check new column names against MySQL 8 reserved words before migrating.
 - **Do not write code before Level 1 modeling decisions are recorded** in `docs/MODELE.md` and `docs/DECISIONS.md`.
 
 ## IMPORTANT NOTES
 
-- Status: Session 2 done — Level 1 code complete (17 entities, 16 enums, initial migration, 3 fixture sets, back-office CRUD under `/admin`, unit + in-memory integration tests). **Pending:** end-to-end MySQL verification (`migrations:migrate`, `fixtures:load`, `schema:validate` in sync) blocked by the `mysql:8.4` image not downloading. Next slice: Session 3 = Level 2 business rules in `src/Service/`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 60 tests / 2 463 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The development uplink is ~40 KB/s: avoid pulling large images or rebuilding without cache.
 - Keep this file accurate and under 150 lines as `compose.yaml` and scripts solidify.

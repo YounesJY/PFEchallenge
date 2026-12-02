@@ -93,7 +93,7 @@ erDiagram
         int owningSite_id FK
         string inventoryCode UK
         string status
-        string condition
+        string copy_condition
         bool isLoanable
     }
     CONTRIBUTOR {
@@ -187,6 +187,10 @@ erDiagram
         int member_id FK
     }
 ```
+
+> L'ERD utilise les noms de propriétés PHP. Une seule colonne diverge volontairement :
+> `condition` est un mot réservé MySQL 8, la colonne s'appelle donc `copy_condition`
+> (voir `docs/DECISIONS.md` §16).
 
 ## 3. Catalogue à trois niveaux : Œuvre / Édition / Exemplaire
 
