@@ -59,7 +59,7 @@
   <tr><td>1 — Modéliser</td><td>17 entités, 16 énumérations, migration initiale confirmée par <code>migrations:diff</code>, back-office CRUD complet, fixtures réalistes.</td></tr>
   <tr><td>2 — Règles</td><td>Six services transactionnels : quotas et durées par formule, file FIFO, prolongation bloquée, pénalités de suspension, états abîmé/perdu, transferts inter-sites.</td></tr>
   <tr><td>3 — Produit</td><td>Connexion unique à trois rôles, catalogue public (recherche, filtres, disponibilité par site), espace adhérent, tableau de bord (rotation, top emprunts, jamais empruntés).</td></tr>
-  <tr><td>4 — API externe</td><td>Import Open Library par ISBN, unitaire ou par lot : ISBN-13 seul, conflits journalisés sans écrasement, notices incomplètes signalées, panne réseau absorbée.</td></tr>
+  <tr><td>4 — API externe</td><td>Import Open Library par ISBN, unitaire ou par lot : ISBN-13 seul, conflits journalisés sans écrasement, notices incomplètes signalées, panne réseau absorbée. Au-delà de cinq ISBN, un worker traite la file.</td></tr>
   <tr><td>5 — Livrer</td><td><code>docker compose up -d --build</code> suffit : attente de MySQL, migrations, fixtures, base de test, serveur. <code>INSTALL.md</code> testé sur volume vierge.</td></tr>
 </table>
 
@@ -116,9 +116,8 @@
 <h2>Limites assumées</h2>
 <p>
   Fixtures calibrées à 300 œuvres / 700 exemplaires (« quelques centaines » dans l'énoncé) et
-  non 8 000, pour garder une base de démonstration rapide ; l'import par lot reste synchrone
-  (une file de messages serait la suite) ; les montants de pénalité sont enregistrés à titre
-  informatif, sans encaissement.
+  non 8 000, pour garder une base de démonstration rapide ; les montants de pénalité sont
+  enregistrés à titre informatif, sans encaissement.
 </p>
 
 <div class="foot">
