@@ -40,6 +40,14 @@ prépare `mediatheque_test` (même migration + fixtures), puis charge les fixtur
 Le catalogue `/catalogue` est public ; `/admin` exige `ROLE_BIBLIOTHECAIRE` et `/mon-compte`
 `ROLE_ADHERENT`.
 
+## Interface
+
+L'interface est pensée comme un catalogue de bibliothèque : liste de notices, cote visible,
+pastille par site (Centre en bleu, Nord en vert). Les polices **Literata** et **Public Sans**
+sont auto-hébergées dans `assets/fonts/`, sans CDN ni cookie tiers. Pas d'ombre, pas de
+dégradé, pas de carte décorative : la hiérarchie vient de la typographie et des filets.
+Les choix sont détaillés dans `docs/DECISIONS.md` §17.
+
 ## Niveaux
 
 | Niveau | État | Contenu |
@@ -52,7 +60,7 @@ Le catalogue `/catalogue` est public ; `/admin` exige `ROLE_BIBLIOTHECAIRE` et `
 
 Vérifications exécutées sur MySQL 8.4 : `migrations:migrate` (48 instructions),
 `schema:validate` (« in sync »), `migrations:diff` (« no changes »), `fixtures:load`,
-`php bin/phpunit` → **75 tests, 2 539 assertions, aucun échec**. Le détail des écarts corrigés
+`php bin/phpunit` → **75 tests, 2 540 assertions, aucun échec**. Le détail des écarts corrigés
 à cette occasion est en `docs/DECISIONS.md` §16.
 
 ## Ce que fait l'application

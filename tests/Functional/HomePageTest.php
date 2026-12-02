@@ -12,8 +12,9 @@ final class HomePageTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Réseau de médiathèques');
-        self::assertSelectorExists('nav.navbar');
+        self::assertSelectorTextContains('h1', 'Rechercher dans le catalogue');
+        self::assertSelectorExists('header.site-header');
+        self::assertSelectorExists('form[action="/catalogue"]');
     }
 
     public function testHealthEndpointReportsDatabaseStatus(): void

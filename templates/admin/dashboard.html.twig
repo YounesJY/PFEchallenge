@@ -3,128 +3,115 @@
 {% block admin_title %}Tableau de bord{% endblock %}
 
 {% block admin_body %}
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="admin-head">
         <div>
-            <h1 class="h3 mb-1">Tableau de bord</h1>
-            <p class="text-body-secondary mb-0">Vue d’ensemble du réseau de médiathèques.</p>
+            <h1>Tableau de bord</h1>
+            <p>Vue d’ensemble du réseau, sur les douze derniers mois.</p>
         </div>
         <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_home') }}">Voir le site public</a>
     </div>
 
-    <div class="row g-3 mb-4">
+    <div class="stat-row">
         {% for card in cards %}
-            <div class="col-sm-6 col-xl-3">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small text-uppercase mb-1">{{ card.label }}</p>
-                        <p class="display-6 fw-semibold mb-0">{{ card.value }}</p>
-                        {% if card.hint is defined %}
-                            <p class="small text-body-secondary mb-0">{{ card.hint }}</p>
-                        {% endif %}
-                    </div>
-                </div>
+            <div class="stat-cell">
+                <p class="label mb-1">{{ card.label }}</p>
+                <p class="value mb-0">{{ card.value }}</p>
+                {% if card.hint is defined %}
+                    <p class="small text-body-secondary mb-0">{{ card.hint }}</p>
+                {% endif %}
             </div>
         {% endfor %}
     </div>
 
-    <div class="row g-3">
+    <div class="row g-4">
         <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Prêts en cours par site</div>
-                <ul class="list-group list-group-flush">
-                    {% for row in loansBySite %}
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>{{ row.site }}</span>
-                            <span class="badge text-bg-primary">{{ row.count }}</span>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item text-body-secondary">Aucun prêt en cours.</li>
-                    {% endfor %}
-                </ul>
-            </div>
+            <div class="section-title mt-0"><h2>Prêts en cours par site</h2></div>
+            <ul class="plain-list">
+                {% for row in loansBySite %}
+                    <li>
+                        <span>{{ row.site }}</span>
+                        <span class="text-body-secondary">{{ row.count }} prêt{{ row.count > 1 ? 's' : '' }}</span>
+                    </li>
+                {% else %}
+                    <li class="text-body-secondary">Aucun prêt en cours.</li>
+                {% endfor %}
+            </ul>
         </div>
         <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">File de réservations</div>
-                <ul class="list-group list-group-flush">
-                    {% for row in reservationsByStatus %}
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>{{ row.label }}</span>
-                            <span class="badge text-bg-secondary">{{ row.count }}</span>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item text-body-secondary">Aucune réservation.</li>
-                    {% endfor %}
-                </ul>
+            <div class="section-title mt-0"><h2>File de réservations</h2></div>
+            <ul class="plain-list">
+                {% for row in reservationsByStatus %}
+                    <li>
+                        <span>{{ row.label }}</span>
+                        <span class="text-body-secondary">{{ row.count }}</span>
+                    </li>
+                {% else %}
+                    <li class="text-body-secondary">Aucune réservation.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="panel h-100">
+                <h2 class="panel-title">Taux de rotation (12 mois)</h2>
+                <p class="stock-big mb-1">{{ turnover.rate|number_format(2, ',', ' ') }}</p>
+                <p class="small text-body-secondary mb-0">
+                    {{ turnover.loans }} prêt(s) pour {{ turnover.copies }} exemplaire(s).
+                    Un ratio supérieur à 1 indique une collection qui circule.
+                </p>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Taux de rotation (12 mois)</div>
-                <div class="card-body">
-                    <p class="display-6 fw-semibold mb-0">{{ turnover.rate|number_format(2, ',', ' ') }}</p>
-                    <p class="small text-body-secondary mb-0">
-                        {{ turnover.loans }} prêt(s) pour {{ turnover.copies }} exemplaire(s).
-                        Un ratio &gt; 1 indique une collection qui circule.
-                    </p>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Œuvres les plus empruntées</div>
-                <ul class="list-group list-group-flush small">
+            <div class="panel h-100">
+                <h2 class="panel-title">Œuvres les plus empruntées</h2>
+                <ul class="plain-list">
                     {% for row in topBorrowed %}
-                        <li class="list-group-item d-flex justify-content-between gap-2">
+                        <li>
                             <a href="{{ path('app_work_show', {'id': row.work.id}) }}">{{ row.work.title }}</a>
-                            <span class="badge text-bg-primary">{{ row.loans }}</span>
+                            <span class="text-body-secondary">{{ row.loans }}</span>
                         </li>
                     {% else %}
-                        <li class="list-group-item text-body-secondary">Aucun prêt enregistré.</li>
+                        <li class="text-body-secondary">Aucun prêt enregistré.</li>
                     {% endfor %}
                 </ul>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Jamais empruntées</div>
-                <ul class="list-group list-group-flush small">
+            <div class="panel h-100">
+                <h2 class="panel-title">Jamais empruntées</h2>
+                <ul class="plain-list">
                     {% for work in neverBorrowed %}
-                        <li class="list-group-item">
+                        <li>
                             <a href="{{ path('app_work_show', {'id': work.id}) }}">{{ work.title }}</a>
                         </li>
                     {% else %}
-                        <li class="list-group-item text-body-secondary">Toute la collection a circulé.</li>
+                        <li class="text-body-secondary">Toute la collection a circulé.</li>
                     {% endfor %}
                 </ul>
             </div>
         </div>
+
         <div class="col-12">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">Exemplaires à surveiller</span>
-                    <a class="small" href="{{ path('app_copy_index') }}">Tous les exemplaires</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0 align-middle">
-                        <thead class="table-light">
-                            <tr><th>Cote</th><th>Titre</th><th>Site</th><th>Statut</th><th>État</th></tr>
-                        </thead>
-                        <tbody>
-                        {% for copy in attention %}
-                            <tr>
-                                <td><a href="{{ path('app_copy_show', {'id': copy.id}) }}">{{ copy.inventoryCode }}</a></td>
-                                <td>{{ copy.edition.work.title }}</td>
-                                <td>{{ copy.site.name }}</td>
-                                <td>{{ copy.status.label }}</td>
-                                <td>{{ copy.condition.label }}</td>
-                            </tr>
-                        {% else %}
-                            <tr><td colspan="5" class="text-body-secondary">Rien à signaler.</td></tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+            <div class="section-title"><h2>Exemplaires à surveiller</h2></div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr><th>Cote</th><th>Titre</th><th>Site</th><th>Statut</th><th>État</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for copy in attention %}
+                        <tr>
+                            <td><a href="{{ path('app_copy_show', {'id': copy.id}) }}">{{ copy.inventoryCode }}</a></td>
+                            <td>{{ copy.edition.work.title }}</td>
+                            <td>{{ copy.site.name }}</td>
+                            <td>{{ copy.status.label }}</td>
+                            <td>{{ copy.condition.label }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-body-secondary">Rien à signaler.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>

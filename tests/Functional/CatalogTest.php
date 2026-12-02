@@ -44,7 +44,7 @@ final class CatalogTest extends WebTestCase
         $this->client->request('GET', '/catalogue');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Catalogue du réseau');
+        self::assertSelectorTextContains('h1', 'Catalogue');
         self::assertSelectorExists('form[method="get"]');
         self::assertSelectorTextContains('form[method="get"] button', 'Chercher');
     }

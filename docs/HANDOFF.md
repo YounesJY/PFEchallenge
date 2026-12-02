@@ -13,7 +13,7 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 | `doctrine:schema:validate` | mapping correct, schéma **in sync** |
 | `doctrine:migrations:diff` | « No changes detected » |
 | `doctrine:fixtures:load -n` | 300 œuvres, 400 éditions, 700 exemplaires, 200 adhérents, 60 prêts en cours |
-| `php bin/phpunit` | **75 tests, 2 539 assertions, 0 échec** |
+| `php bin/phpunit` | **75 tests, 2 540 assertions, 0 échec** |
 | `lint:twig` / `lint:container` / `cache:clear` | verts (61 gabarits) |
 | Parcours HTTP | `/`, `/catalogue`, `/catalogue/{id}`, `/health` en 200 ; `/connexion` → session → `/mon-compte` ; `/admin` refusé aux anonymes et aux adhérents |
 
@@ -30,6 +30,9 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
   filtre par statut ; tests fonctionnels avec client HTTP simulé.
 - **Niveau 5** — `docker compose up -d --build` suffit ; `INSTALL.md`, `.env.example`,
   `Dockerfile`, `docker/entrypoint.sh`, `docker/mysql-init.sh`.
+- **Identité visuelle** — Literata + Public Sans auto-hébergées, palette papier gris, encre et
+  bleu de tampon, catalogue en liste de notices, pastilles de site, captures Chromium en 1280
+  et 390 px (`docs/DECISIONS.md` §17).
 
 ## Décisions récentes à connaître
 

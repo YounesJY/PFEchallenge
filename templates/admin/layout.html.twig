@@ -3,41 +3,34 @@
 {% block title %}{{ block('admin_title') }} — Back-office{% endblock %}
 
 {% block body %}
-    <div class="row g-4">
-        <aside class="col-lg-3">
-            <div class="card">
-                <div class="card-header fw-semibold">Back-office</div>
-                <div class="list-group list-group-flush small">
-                    {% set route = app.request.attributes.get('_route') %}
-                    {% set path = app.request.pathinfo %}
+    {% set path = app.request.pathinfo %}
 
-                    <a class="list-group-item list-group-item-action {{ path == '/admin' ? 'active' }}"
-                       href="{{ path('app_admin_dashboard') }}">Tableau de bord</a>
+    <div class="admin-shell">
+        <aside class="admin-nav" aria-label="Navigation du back-office">
+            <a href="{{ path('app_admin_dashboard') }}" {{ path == '/admin' ? 'class="active"' }}>Tableau de bord</a>
 
-                    <div class="list-group-item text-uppercase text-body-secondary fw-semibold" style="font-size:.7rem">Catalogue</div>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/works' ? 'active' }}" href="{{ path('app_work_index') }}">Œuvres</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/editions' ? 'active' }}" href="{{ path('app_edition_index') }}">Éditions</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/copies' ? 'active' }}" href="{{ path('app_copy_index') }}">Exemplaires</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/categories' ? 'active' }}" href="{{ path('app_category_index') }}">Catégories</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/imports' ? 'active' }}" href="{{ path('app_import_index') }}">Imports Open Library</a>
+            <p class="group">Catalogue</p>
+            <a href="{{ path('app_work_index') }}" {{ path starts with '/admin/works' ? 'class="active"' }}>Œuvres</a>
+            <a href="{{ path('app_edition_index') }}" {{ path starts with '/admin/editions' ? 'class="active"' }}>Éditions</a>
+            <a href="{{ path('app_copy_index') }}" {{ path starts with '/admin/copies' ? 'class="active"' }}>Exemplaires</a>
+            <a href="{{ path('app_category_index') }}" {{ path starts with '/admin/categories' ? 'class="active"' }}>Catégories</a>
+            <a href="{{ path('app_import_index') }}" {{ path starts with '/admin/imports' ? 'class="active"' }}>Imports Open Library</a>
 
-                    <div class="list-group-item text-uppercase text-body-secondary fw-semibold" style="font-size:.7rem">Public</div>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/members' ? 'active' }}" href="{{ path('app_member_index') }}">Adhérents</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/subscription-plans' ? 'active' }}" href="{{ path('app_subscription_plan_index') }}">Formules</a>
+            <p class="group">Public</p>
+            <a href="{{ path('app_member_index') }}" {{ path starts with '/admin/members' ? 'class="active"' }}>Adhérents</a>
+            <a href="{{ path('app_subscription_plan_index') }}" {{ path starts with '/admin/subscription-plans' ? 'class="active"' }}>Formules</a>
 
-                    <div class="list-group-item text-uppercase text-body-secondary fw-semibold" style="font-size:.7rem">Circulation</div>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/loans' ? 'active' }}" href="{{ path('app_loan_index') }}">Prêts</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/reservations' ? 'active' }}" href="{{ path('app_reservation_index') }}">Réservations</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/transfers' ? 'active' }}" href="{{ path('app_transfer_index') }}">Transferts</a>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/penalties' ? 'active' }}" href="{{ path('app_penalty_index') }}">Pénalités</a>
+            <p class="group">Circulation</p>
+            <a href="{{ path('app_loan_index') }}" {{ path starts with '/admin/loans' ? 'class="active"' }}>Prêts</a>
+            <a href="{{ path('app_reservation_index') }}" {{ path starts with '/admin/reservations' ? 'class="active"' }}>Réservations</a>
+            <a href="{{ path('app_transfer_index') }}" {{ path starts with '/admin/transfers' ? 'class="active"' }}>Transferts</a>
+            <a href="{{ path('app_penalty_index') }}" {{ path starts with '/admin/penalties' ? 'class="active"' }}>Pénalités</a>
 
-                    <div class="list-group-item text-uppercase text-body-secondary fw-semibold" style="font-size:.7rem">Réseau</div>
-                    <a class="list-group-item list-group-item-action {{ path starts with '/admin/sites' ? 'active' }}" href="{{ path('app_site_index') }}">Sites</a>
-                </div>
-            </div>
+            <p class="group">Réseau</p>
+            <a href="{{ path('app_site_index') }}" {{ path starts with '/admin/sites' ? 'class="active"' }}>Sites</a>
         </aside>
 
-        <section class="col-lg-9">
+        <section class="admin-content">
             {{ block('admin_body') }}
         </section>
     </div>

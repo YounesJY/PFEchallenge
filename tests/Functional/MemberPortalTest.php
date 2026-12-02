@@ -79,7 +79,7 @@ final class MemberPortalTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $this->client->getResponse()->getContent();
-        self::assertStringContainsString('Mes prêts en cours', $content);
+        self::assertStringContainsString('Prêts en cours', $content);
         self::assertStringContainsString((string) $loan->getCopy()?->getEdition()?->getWork()?->getTitle(), $content);
     }
 

@@ -9,7 +9,7 @@ Build a complete web application for **Sujet 4 — Gestion d'un réseau de médi
 ## 2. Stack & Architecture (Fixed)
 
 - **Backend:** Symfony 7.4, PHP 8.4 (Alpine `php84`), Doctrine ORM + Migrations, MySQL 8.4 (utf8mb4). App served by PHP's built-in server on `http://localhost:8000`; `db` is not published on the host.
-- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step).
+- **Frontend:** Twig + Symfony UX (Stimulus + Turbo) + AssetMapper + **Bootstrap 5.3** vendored in `assets/vendor/` (no Node, no build step). Design tokens and component overrides live in `assets/styles/app.css`; **Literata** and **Public Sans** are self-hosted in `assets/fonts/` (no CDN). Keep new screens consistent with `docs/DECISIONS.md` §17.
 - **Runtime:** Docker Compose (`compose.yaml` with `app` PHP 8.4 Alpine + `db` MySQL). Host has no PHP/Composer; **all PHP/Symfony/test commands run inside containers** (`docker compose exec app …`). Compose v2 required: `sudo apt install docker-compose` (or the CLI plugin binary in `~/.docker/cli-plugins/`).
 - **Domain Layers:** Keep business rules (loan quotas, FIFO reservations, renewal blocking, late penalties, damaged/lost handling, inter-site transfers) in dedicated Symfony Services (`src/Service/`), **not** inside controllers or Twig templates.
 
@@ -78,7 +78,7 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 
 ## IMPORTANT NOTES
 
-- Status: **all levels delivered and verified on MySQL 8.4** — 75 tests / 2 539 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
+- Status: **all levels delivered and verified on MySQL 8.4** — 75 tests / 2 540 assertions green, `schema:validate` in sync, `migrations:diff` empty, fresh-volume `docker compose up` loads migrations + fixtures automatically. Entry points: `/catalogue`, `/mon-compte`, `/admin`, `/admin/imports`.
 - MySQL reality: the `mysql:8.4` image was fetched blob by blob from the registry and loaded with `docker load` (artifacts in `/home/unisjy/mysql-image/`); `docker pull` still resets on this uplink, so do not delete the loaded image casually. `docker/mysql-init.sh` creates `mediatheque_test` on a fresh volume only.
 - Runtime reality: PHP 8.4 on Alpine + built-in server (not FrankenPHP) and Compose installed as a local CLI plugin — both documented in `docs/DECISIONS.md` §2/§10/§11. The development uplink is ~40 KB/s: avoid pulling large images or rebuilding without cache.
 - Keep this file accurate and under 150 lines as `compose.yaml` and scripts solidify.

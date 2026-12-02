@@ -147,7 +147,7 @@ class WorkRepository extends ServiceEntityRepository
 
         /** @var list<array{workId: int|string, site: string, total: int|string}> $rows */
         $rows = $this->getEntityManager()->createQueryBuilder()
-            ->select('IDENTITY(e.work) AS workId', 's.code AS site', 'COUNT(c.id) AS total')
+            ->select('IDENTITY(e.work) AS workId', 's.name AS site', 'COUNT(c.id) AS total')
             ->from(\App\Entity\Copy::class, 'c')
             ->join('c.edition', 'e')
             ->join('c.site', 's')
@@ -157,7 +157,7 @@ class WorkRepository extends ServiceEntityRepository
             ->setParameter('workIds', $workIds)
             ->setParameter('status', \App\Enum\CopyStatus::AVAILABLE->value)
             ->groupBy('e.work')
-            ->addGroupBy('s.code')
+            ->addGroupBy('s.name')
             ->getQuery()
             ->getArrayResult();
 

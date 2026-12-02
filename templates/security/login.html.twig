@@ -3,49 +3,49 @@
 {% block title %}Connexion — Réseau de médiathèques{% endblock %}
 
 {% block body %}
-    <div class="row justify-content-center">
-        <div class="col-md-7 col-lg-5">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h1 class="h4 mb-1">Connexion</h1>
-                    <p class="text-body-secondary small mb-4">
-                        Un seul formulaire pour les adhérents et le personnel des deux médiathèques.
-                    </p>
+    <div class="login-shell">
+        <h1>Connexion</h1>
+        <p class="text-body-secondary">
+            Accédez à vos prêts, réservations et prolongations. Le personnel utilise le même formulaire.
+        </p>
 
-                    {% if error %}
-                        <div class="alert alert-danger" role="alert">
-                            {{ error.messageKey|trans(error.messageData, 'security') }}
-                        </div>
-                    {% endif %}
-
-                    <form method="post">
-                        <div class="mb-3">
-                            <label class="form-label" for="username">Adresse e-mail</label>
-                            <input class="form-control" type="email" id="username" name="_username"
-                                   value="{{ last_username }}" autocomplete="username" required autofocus>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="password">Mot de passe</label>
-                            <input class="form-control" type="password" id="password" name="_password"
-                                   autocomplete="current-password" required>
-                        </div>
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-                        <button class="btn btn-primary w-100">Se connecter</button>
-                    </form>
+        <div class="panel">
+            {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error.messageKey|trans(error.messageData, 'security') }}
                 </div>
-            </div>
+            {% endif %}
 
-            <div class="card mt-3">
-                <div class="card-body small">
-                    <p class="fw-semibold mb-1">Comptes de démonstration</p>
-                    <ul class="mb-0 ps-3">
-                        <li><code>admin@mediatheque.test</code> — administrateur réseau</li>
-                        <li><code>bibliothecaire@mediatheque.test</code> — bibliothécaire</li>
-                        <li><code>adherent@mediatheque.test</code> — adhérent</li>
-                    </ul>
-                    <p class="text-body-secondary mt-2 mb-0">Mot de passe commun : <code>password</code>.</p>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Adresse e-mail</label>
+                    <input class="form-control" type="email" id="username" name="_username"
+                           value="{{ last_username }}" autocomplete="username" required autofocus>
                 </div>
-            </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <input class="form-control" type="password" id="password" name="_password"
+                           autocomplete="current-password" required>
+                </div>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <button class="btn btn-primary w-100">Se connecter</button>
+            </form>
         </div>
+
+        <details class="demo-accounts">
+            <summary>Comptes de démonstration</summary>
+            <table class="table table-sm">
+                <tbody>
+                    <tr><td><code>admin@mediatheque.test</code></td><td class="text-body-secondary">administrateur réseau</td></tr>
+                    <tr><td><code>bibliothecaire@mediatheque.test</code></td><td class="text-body-secondary">bibliothécaire</td></tr>
+                    <tr><td><code>adherent@mediatheque.test</code></td><td class="text-body-secondary">adhérent</td></tr>
+                </tbody>
+            </table>
+            <p class="form-text mb-0">Mot de passe commun : <code>password</code>.</p>
+        </details>
+
+        <p class="form-text mt-4">
+            Pas encore inscrit ? L’inscription se fait au comptoir du Centre ou du Nord.
+        </p>
     </div>
 {% endblock %}

@@ -344,3 +344,48 @@ une. Total : 70 tests, 2 510 assertions.
 la base. Toute modification future du mapping passe par une nouvelle migration, jamais par
 l'édition de celle-ci. Le script d'initialisation MySQL rend la création de la base de test
 reproductible sur un volume neuf.
+
+## 17. 2026-12-02 — Identité visuelle : une interface de catalogue, pas une page de démo
+
+**Contexte.** La première version utilisait Bootstrap par défaut : barre de navigation
+sombre, fond gris, logo emoji, cartes à ombre et page d'accueil qui affichait les « niveaux du
+challenge ». Cela ressemblait à une démonstration technique, pas à un service de lecture
+publique. La consigne est explicite : l'interface ne doit pas avoir l'air générée.
+
+**Décision.**
+
+1. **Référence au sujet, pas à un modèle générique.** L'écran s'inspire du catalogue de
+   bibliothèque : la notice, la cote imprimée, la pastille de site. Les résultats du catalogue
+   sont une **liste de notices** (titre, auteur, disponibilité par site), pas une grille de
+   cartes ; la fiche détail reprend la structure d'une notice avec une colonne de disponibilité.
+2. **Typographie choisie et auto-hébergée.** Literata (conçue pour la lecture sur écran) pour
+   les titres et les résumés, Public Sans (inspirée des polices civiques) pour l'interface.
+   Les deux fichiers sont servis par AssetMapper depuis `assets/fonts/` : aucun appel à un CDN,
+   aucun cookie tiers, l'application reste utilisable hors ligne.
+3. **Palette de service public.** Papier gris froid `#eef0ec`, encre `#15181a`, un bleu de
+   tampon `#1f4e79` pour les actions. Les deux sites ont leur propre couleur (Centre bleu, Nord
+   vert) réutilisée comme pastille dans le catalogue, les stocks et les tableaux : la couleur
+   encode une information réelle, elle ne décore pas.
+4. **Moins de composants.** Pas d'ombre, pas de dégradé, pas de coin arrondi décoratif, pas de
+   badge arc-en-ciel. Les séparateurs sont des filets fins, la hiérarchie vient de la taille et
+   de la graisse. Les alertes, boutons et tableaux sont redéfinis une seule fois dans
+   `assets/styles/app.css`.
+5. **Copie factuelle.** La page d'accueil ouvre sur la recherche, pas sur un slogan ni sur un
+   grand chiffre. Elle montre les œuvres les plus empruntées (données réelles) et les deux
+   sites avec leurs adresses. Les mentions techniques (versions, niveaux, comptes de démo)
+   quittent la page publique ; les comptes de démonstration sont repliés dans la page de
+   connexion.
+6. **Vérification visuelle.** Chaque écran clé (accueil, catalogue, fiche, connexion, espace
+   adhérent, tableau de bord, journal d'import) a été capturé avec Chromium en 1280 px et en
+   390 px, puis relu : alignements, débordements, états vides et version mobile.
+
+**Travers écartés.** Le duo « fond crème + serif à fort contraste + accent terracotta », les
+libellés en majuscules au-dessus de chaque titre, les métadonnées reliées par des points
+médians, les cartes SaaS toutes identiques, les statistiques en gros chiffres comme héros :
+ce sont les motifs qui font lire une page comme générée. Ils ont été identifiés puis remplacés
+par des choix liés au sujet.
+
+**Conséquences.** L'interface compte deux fichiers de police supplémentaires (~280 Ko) et une
+feuille de style d'environ 700 lignes qui surcharge Bootstrap. Aucune dépendance JavaScript
+n'est ajoutée : le menu mobile tient en dix lignes de script. Les captures ne font pas partie
+du dépôt ; elles se refont avec `chromium --headless --screenshot`.

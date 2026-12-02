@@ -1,78 +1,86 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Réseau de médiathèques — accueil{% endblock %}
+{% block title %}Réseau de médiathèques — Centre &amp; Nord{% endblock %}
+
+{% block main_class %}app-main--flush{% endblock %}
 
 {% block body %}
-    <div class="p-5 mb-4 bg-white rounded-3 shadow-sm border">
-        <h1 class="display-6 fw-semibold">Réseau de médiathèques</h1>
-        <p class="lead mb-3">
-            Catalogue partagé, prêts, réservations FIFO et circulation des exemplaires
-            entre deux médiathèques de quartier.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary" href="{{ path('app_catalog_index') }}">Parcourir le catalogue</a>
-            {% if app.user %}
-                <a class="btn btn-outline-primary" href="{{ path('app_member_portal') }}">Mon compte</a>
-                {% if is_granted('ROLE_BIBLIOTHECAIRE') %}
-                    <a class="btn btn-outline-secondary" href="{{ path('app_admin_dashboard') }}">Back-office</a>
-                {% endif %}
+    <section class="search-band">
+        <div class="container">
+            <h1>Rechercher dans le catalogue</h1>
+            <p>
+                Les collections de la médiathèque du Centre et de la médiathèque du Nord.
+                Vérifiez la disponibilité, réservez, retirez sur le site de votre choix.
+            </p>
+
+            <form class="catalog-search" method="get" action="{{ path('app_catalog_index') }}" role="search">
+                <label class="visually-hidden" for="home-q">Titre, auteur ou ISBN</label>
+                <input class="form-control" type="search" id="home-q" name="q"
+                       placeholder="Titre, auteur ou ISBN" autocomplete="off">
+                <button class="btn btn-primary">Chercher</button>
+            </form>
+
+            <p class="search-meta">
+                {{ figures.works }} œuvres, {{ figures.copies }} exemplaires, {{ figures.members }} adhérents
+            </p>
+        </div>
+    </section>
+
+    <div class="home-grid">
+        <section>
+            <div class="section-head">
+                <h2>Les plus empruntés</h2>
+                <a class="more" href="{{ path('app_catalog_index') }}">Tout le catalogue</a>
+            </div>
+            <ol class="rank-list">
+                {% for row in topBorrowed %}
+                    <li>
+                        <span class="title">
+                            <a href="{{ path('app_catalog_show', {'id': row.work.id}) }}">{{ row.work.title }}</a>
+                            <span class="author">
+                                {% for contribution in row.work.contributions|slice(0, 2) %}
+                                    {{ contribution.contributor.displayName }}{% if not loop.last %}, {% endif %}
+                                {% else %}
+                                    Auteur inconnu
+                                {% endfor %}
+                            </span>
+                        </span>
+                        <span class="count">{{ row.loans }} prêt{{ row.loans > 1 ? 's' }}</span>
+                    </li>
+                {% else %}
+                    <li><span class="title text-body-secondary">Aucun prêt enregistré.</span></li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <h2>Les deux sites</h2>
+            </div>
+            {% for site in sites %}
+                <div class="site-entry">
+                    <h3>{{ site.name }}</h3>
+                    <p>{{ site.addressLine }}, {{ site.postalCode }} {{ site.city }}</p>
+                    {% if site.phone or site.email %}
+                        <p class="contact">
+                            {% if site.phone %}Tél. {{ site.phone }}{% endif %}
+                            {% if site.phone and site.email %} · {% endif %}
+                            {% if site.email %}<a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}
+                        </p>
+                    {% endif %}
+                </div>
             {% else %}
-                <a class="btn btn-outline-primary" href="{{ path('app_login') }}">Se connecter</a>
-            {% endif %}
-            <a class="btn btn-outline-secondary" href="{{ path('app_health') }}">État du service</a>
-        </div>
-        <p class="text-body-secondary small mt-3 mb-0">
-            Symfony {{ constant('Symfony\\Component\\HttpKernel\\Kernel::VERSION') }} ·
-            PHP {{ constant('PHP_VERSION') }} · MySQL 8 · Docker Compose
-        </p>
+                <p class="text-body-secondary">Aucun site actif pour le moment.</p>
+            {% endfor %}
+        </section>
     </div>
 
-    <div class="row g-3">
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Niveaux du challenge</h2>
-                    <ul class="list-group list-group-flush small">
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>1 — Modéliser</span><span class="badge text-bg-success">livré</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>2 — Règles métier</span><span class="badge text-bg-success">livré</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>3 — Produit</span><span class="badge text-bg-success">livré</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>4 — Open Library</span><span class="badge text-bg-secondary">à venir</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>5 — Livraison</span><span class="badge text-bg-secondary">à venir</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+    {% if not app.user %}
+        <div class="home-note">
+            <span>
+                Vous avez déjà une carte ? Connectez-vous pour réserver, prolonger et suivre vos prêts.
+            </span>
+            <a class="btn btn-outline-primary btn-sm" href="{{ path('app_login') }}">Se connecter</a>
         </div>
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Trois espaces, trois rôles</h2>
-                    <ul class="small mb-2">
-                        <li><strong>Catalogue public</strong> — recherche titre / auteur / ISBN, disponibilité par site.</li>
-                        <li><strong>Espace adhérent</strong> — prêts, prolongation, réservations, pénalités.</li>
-                        <li><strong>Back-office</strong> — prêts, retours, file FIFO, transferts, statistiques.</li>
-                    </ul>
-                    <p class="small mb-0">
-                        Comptes de démonstration : <code>admin@mediatheque.test</code>,
-                        <code>bibliothecaire@mediatheque.test</code>,
-                        <code>adherent@mediatheque.test</code> — mot de passe <code>password</code>.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <p class="small text-body-secondary mt-4 mb-0">
-        Les choix de conception sont versionnés : <code>docs/MODELE.md</code>,
-        <code>docs/DECISIONS.md</code>.
-    </p>
+    {% endif %}
 {% endblock %}
