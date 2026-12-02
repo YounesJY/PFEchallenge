@@ -12,8 +12,9 @@ de notices par ISBN depuis Open Library.
 
 **État au 2 décembre 2026.** Les cinq niveaux sont livrés et vérifiés sur MySQL 8.4.
 L'application tourne en mode production (`docker compose up`), l'import par lot est asynchrone
-et les livrables sont prêts. Phase en cours : **livraison finale**. Il reste à vérifier
-l'installation neuve, à exporter les traces et à envoyer.
+et les livrables sont prêts. Phase en cours : **envoi**. L'installation neuve a été vérifiée,
+les traces sont exportées et la release `v1.0.0` est publiée avec la note de concept et
+l'archive des traces.
 
 ## Démarrage rapide
 

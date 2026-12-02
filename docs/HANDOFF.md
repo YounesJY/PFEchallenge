@@ -42,6 +42,8 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
 - **Production** — `docker compose up` sert l'application en prod (caches et assets compilés,
   pages d'erreur maison, pas de barre de debug) ; `MEDIATHEQUE_ENV=dev` repasse en
   développement (`docs/DECISIONS.md` §18).
+- **Release** — `v1.0.0` publiée avec la note de concept et l'archive des traces en assets ;
+  installation neuve, tests, schéma et parcours HTTP revérifiés avant le tag.
 
 ## Décisions récentes à connaître
 
