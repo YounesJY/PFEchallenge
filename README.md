@@ -149,6 +149,14 @@ docker compose exec app php bin/phpunit tests/Functional       # base mediathequ
   prêt qui n'est pas le sien) et parcours complet prêt → retour → file FIFO → suspension →
   prolongation bloquée → transfert.
 
+## Livrables
+
+| Fichier | Contenu |
+|---|---|
+| `livrables/note-de-concept.pdf` | note de concept d'une page (besoin, réponse, décisions, vérification, usage de l'IA, démonstration) |
+| `livrables/traces-ia/` | traces d'IA assainies : export de session OpenCode, `LISEZMOI.md`, configuration des agents |
+| `livrables/traces-ia.zip` | archive à remettre avec la note (regénérable, non versionnée) |
+
 ## Documentation
 
 - [`docs/MODELE.md`](docs/MODELE.md) — modèle de données (ERD Mermaid) et justification des choix

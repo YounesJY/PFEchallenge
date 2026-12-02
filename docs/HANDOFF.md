@@ -52,8 +52,9 @@ décrit l'état exact du dépôt pour reprendre le travail sans relire tout l'hi
    dizaines d'ISBN, passer par un message asynchrone (le Messenger n'est pas installé).
 2. **Pagination du journal d'import** : `ImportLogRepository` renvoie aujourd'hui les 50
    dernières tentatives.
-3. **Livrables externes** : note de concept PDF (1 page) et archive ZIP des traces IA
-   (`opencode session export <session-id> --sanitize`).
+3. **Livrables externes** : faits — `livrables/note-de-concept.pdf` (1 page, rendu Chromium)
+   et `livrables/traces-ia.zip` (export `opencode session export <session-id> --sanitize`,
+   `LISEZMOI.md` et configuration des agents). Régénérer l'export avant l'envoi final.
 
 ## Environnement
 

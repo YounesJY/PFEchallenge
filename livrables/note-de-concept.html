@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note de concept — Réseau de médiathèques</title>
+<style>
+  @page { size: A4; margin: 10mm 12mm 9mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    font-size: 9.1pt; line-height: 1.28; color: #1c2430; margin: 0;
+  }
+  header { border-bottom: 2.5px solid #1f4e79; padding-bottom: 4px; margin-bottom: 6px; }
+  .kicker { font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #1f4e79; font-weight: 700; }
+  h1 { font-size: 16pt; margin: 2px 0 1px; line-height: 1.12; }
+  .sub { font-size: 9pt; color: #4a5568; }
+  .meta { font-size: 7.8pt; color: #5a6678; margin-top: 3px; }
+  .meta b { color: #1c2430; }
+  h2 { font-size: 10pt; margin: 7px 0 2px; color: #1f4e79; }
+  p { margin: 0 0 4px; }
+  ul { margin: 0 0 4px; padding-left: 14px; }
+  li { margin-bottom: 1.6px; }
+  table { width: 100%; border-collapse: collapse; margin: 2px 0 4px; font-size: 8.7pt; }
+  th, td { border: 1px solid #d5dce6; padding: 2px 5px; vertical-align: top; text-align: left; }
+  th { background: #eef3f9; font-weight: 700; }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .box {
+    background: #f5f8fc; border: 1px solid #d5dce6; border-left: 3px solid #1f4e79;
+    padding: 5px 8px; margin: 5px 0; border-radius: 2px;
+  }
+  .box p:last-child { margin-bottom: 0; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.3pt; background: #eef3f9; padding: 0 2px; }
+  .foot { border-top: 1px solid #d5dce6; margin-top: 8px; padding-top: 4px; font-size: 7.6pt; color: #5a6678; }
+  .tag { display: inline-block; font-size: 7.4pt; font-weight: 700; color: #1f4e79; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">PFE Challenge 2026 — Sujet 4</div>
+  <h1>Gestion d'un réseau de médiathèques</h1>
+  <div class="sub">Un catalogue, deux sites, une seule file de réservation — note de concept</div>
+  <div class="meta"><b>Stack :</b> Symfony 7.4 · PHP 8.4 · MySQL 8.4 · Twig · Docker Compose &nbsp;|&nbsp;
+    <b>Livraison :</b> mercredi 2 décembre 2026 &nbsp;|&nbsp; <b>Niveaux :</b> 1 à 5 livrés et vérifiés</div>
+</header>
+
+<h2>Le besoin</h2>
+<p>
+  Deux médiathèques de quartier partagent un fonds d'environ 8 000 documents (livres, BD, DVD)
+  et 1 500 adhérents. Le personnel doit cataloguer, prêter, prolonger, récupérer et transférer
+  des exemplaires entre sites, tandis que les adhérents cherchent, réservent et suivent leurs
+  prêts sans passer au comptoir. Le point dur n'est pas la saisie : c'est de tenir une règle
+  unique quand le même document existe en plusieurs éditions et que les exemplaires circulent.
+</p>
+
+<h2>La réponse, niveau par niveau</h2>
+<table>
+  <tr><th style="width:23%">Niveau</th><th>Ce qui est livré</th></tr>
+  <tr><td>1 — Modéliser</td><td>17 entités, 16 énumérations, migration initiale confirmée par <code>migrations:diff</code>, back-office CRUD complet, fixtures réalistes.</td></tr>
+  <tr><td>2 — Règles</td><td>Six services transactionnels : quotas et durées par formule, file FIFO, prolongation bloquée, pénalités de suspension, états abîmé/perdu, transferts inter-sites.</td></tr>
+  <tr><td>3 — Produit</td><td>Connexion unique à trois rôles, catalogue public (recherche, filtres, disponibilité par site), espace adhérent, tableau de bord (rotation, top emprunts, jamais empruntés).</td></tr>
+  <tr><td>4 — API externe</td><td>Import Open Library par ISBN, unitaire ou par lot : ISBN-13 seul, conflits journalisés sans écrasement, notices incomplètes signalées, panne réseau absorbée.</td></tr>
+  <tr><td>5 — Livrer</td><td><code>docker compose up -d --build</code> suffit : attente de MySQL, migrations, fixtures, base de test, serveur. <code>INSTALL.md</code> testé sur volume vierge.</td></tr>
+</table>
+
+<h2>Trois décisions qui tiennent l'ensemble</h2>
+<ul>
+  <li><b>Catalogue à trois niveaux — œuvre, édition, exemplaire.</b> La réservation vise l'œuvre,
+    le prêt vise l'exemplaire : la disponibilité se calcule par site et par exemplaire, jamais
+    stockée, donc jamais désynchronisée.</li>
+  <li><b>Une file unique, un rang calculé.</b> Pas de position en base : l'ordre
+    <code>(requestedAt, id)</code> donne le rang, la mise de côté de 3 jours expire paresseusement.
+    Le retour d'un exemplaire dont le premier de la file attend ailleurs crée un transfert.</li>
+  <li><b>Open Library propose, le catalogue décide.</b> Aucune notice importée n'écrase une
+    donnée validée ; une notice sans titre n'entre pas ; une notice incomplète entre avec le
+    drapeau « à vérifier ». Chaque tentative laisse une trace dans le journal d'import.</li>
+</ul>
+
+<div class="two">
+  <div>
+    <h2>Qualité et vérification</h2>
+    <ul>
+      <li><b>70 tests, 2 510 assertions</b>, aucune ignorée côté métier : prédicats du domaine,
+        gardes des services, client Open Library simulé, parcours complet prêt → retour → file
+        → suspension → transfert, catalogue et espace adhérent.</li>
+      <li><code>schema:validate</code> en synchro, <code>migrations:diff</code> vide,
+        <code>lint:twig</code> et <code>lint:container</code> verts.</li>
+      <li>Installation neuve rejouée : volume supprimé, migrations puis fixtures chargées
+        automatiquement, tests fonctionnels relancés.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Usage de l'IA</h2>
+    <ul>
+      <li>Assistant de développement (OpenCode, agent de build) : génération du squelette,
+        des services métier, des gabarits et de la documentation.</li>
+      <li>Chaque règle verrouillée est décidée et relue humaine : le domaine et les invariants
+        viennent de l'énoncé, pas du modèle.</li>
+      <li>Les corrections trouvées à l'exécution réelle (mot réservé MySQL, dates immuables,
+        page adhérent en erreur) sont documentées dans <code>docs/DECISIONS.md</code>.</li>
+      <li>Traces d'usage fournies : export assaini et journal de décisions.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="box">
+  <p><span class="tag">DÉMONSTRATION</span> &nbsp; <code>docker compose up -d --build</code> puis
+    <b>http://localhost:8000</b> — catalogue public, <code>/mon-compte</code> adhérent,
+    <code>/admin</code> bibliothécaire, <code>/admin/imports</code> Open Library.</p>
+  <p><b>Comptes :</b> <code>adherent@mediatheque.test</code>,
+    <code>bibliothecaire@mediatheque.test</code>, <code>admin@mediatheque.test</code> —
+    mot de passe commun <code>password</code>. L'adhérent de démonstration arrive avec un prêt
+    en cours et une réservation en file, pour montrer prolongation et rang immédiatement.</p>
+</div>
+
+<h2>Limites assumées</h2>
+<p>
+  Fixtures calibrées à 300 œuvres / 700 exemplaires (« quelques centaines » dans l'énoncé) et
+  non 8 000, pour garder une base de démonstration rapide ; l'import par lot reste synchrone
+  (une file de messages serait la suite) ; les montants de pénalité sont enregistrés à titre
+  informatif, sans encaissement.
+</p>
+
+<div class="foot">
+  Dépôt : github.com/YounesJY/PFEchallenge &nbsp;·&nbsp; Documentation : <code>README.md</code>,
+  <code>docs/MODELE.md</code>, <code>docs/DECISIONS.md</code>, <code>INSTALL.md</code> &nbsp;·&nbsp;
+  Traces IA : <code>livrables/traces-ia.zip</code>
+</div>
+</body>
+</html>

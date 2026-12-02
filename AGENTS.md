@@ -41,7 +41,7 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 - `docs/DECISIONS.md` (dated decisions + justified answers to the 5 *"Questions à trancher"* in `docs/enonce/md/sujet-4-mediatheque.md`)
 - `tests/` (automated unit + integration/functional tests)
 - `.env.example` (no secrets), `INSTALL.md` (Level 5), `compose.yaml`, `Dockerfile`
-- **External deliverables (candidate prepares before submission):** 1-page PDF concept note + sanitized AI traces ZIP (`LISEZMOI.md` + exported sessions/configs).
+- **External deliverables:** 1-page PDF concept note (`livrables/note-de-concept.pdf`) and sanitized AI traces ZIP (`livrables/traces-ia.zip`, sources in `livrables/traces-ia/`) — both prepared.
 
 ## 5. Commands
 
