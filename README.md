@@ -65,6 +65,26 @@ typographie et des filets ; ombres, dégradés et cartes décoratives sont absen
 Les choix sont détaillés dans `docs/DECISIONS.md` §17 ; les jetons et règles d'écran sont
 dans [`docs/DESIGN.md`](docs/DESIGN.md).
 
+### Aperçus
+
+Captures prises sur l'application réelle, avec les données de démonstration.
+
+| Accueil | Catalogue |
+|---|---|
+| ![Accueil : recherche et œuvres les plus empruntées](docs/screenshots/home.png) | ![Catalogue : liste de notices avec disponibilité par site](docs/screenshots/catalogue.png) |
+
+| Fiche d'une œuvre | Espace adhérent |
+|---|---|
+| ![Fiche : disponibilité et réservation](docs/screenshots/work-detail.png) | ![Espace adhérent : prêts, réservations, pénalités](docs/screenshots/member-portal.png) |
+
+| Tableau de bord | Journal des imports |
+|---|---|
+| ![Tableau de bord : compteurs, rotation, prêts par site](docs/screenshots/admin-dashboard.png) | ![Journal des imports Open Library et filtres par statut](docs/screenshots/admin-imports.png) |
+
+| Connexion | Mobile (390 px) |
+|---|---|
+| ![Connexion](docs/screenshots/login.png) | ![Accueil mobile avec le menu ouvert](docs/screenshots/mobile-menu.png) |
+
 ## Niveaux
 
 | Niveau | État | Contenu |

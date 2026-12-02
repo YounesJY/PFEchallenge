@@ -13,6 +13,21 @@ hiérarchie et la sobriété. Trois règles :
 2. **Factuel** : pas de slogan, pas de grand chiffre décoratif, pas d'emoji.
 3. **Cohérent** : les mêmes composants partout, une seule feuille de style.
 
+## Aperçus
+
+| Accueil | Catalogue |
+|---|---|
+| ![Accueil](screenshots/home.png) | ![Catalogue](screenshots/catalogue.png) |
+
+| Fiche d'une œuvre | Tableau de bord |
+|---|---|
+| ![Fiche](screenshots/work-detail.png) | ![Tableau de bord](screenshots/admin-dashboard.png) |
+
+Ce qu'il faut y voir : la recherche ouvre l'accueil ; le catalogue est une liste de notices,
+pas une grille de cartes ; la disponibilité est portée par une pastille de site ; la fiche
+sépare la lecture (à gauche) de l'action (à droite) ; le back-office aligne six compteurs sur
+une grille de trois colonnes.
+
 ## Palette
 
 | Rôle | Valeur | Usage |

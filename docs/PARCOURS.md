@@ -126,6 +126,8 @@ l'origine, un client sans en-tête doit fournir le cookie double soumission.
 
 ## Démo en cinq minutes
 
+Les captures de référence sont dans `docs/screenshots/`.
+
 1. Accueil : chercher « 1984 ». Montrer la disponibilité site par site dans la liste.
 2. Ouvrir la fiche. Se connecter en `adherent@mediatheque.test` (mot de passe `password`),
    réserver avec un site de retrait. Le message donne le rang.

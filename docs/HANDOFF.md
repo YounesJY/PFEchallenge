@@ -103,4 +103,5 @@ place. Pistes si le temps le permet :
 - `migrations/Version20261201230000.php`, `migrations/Version20261202140000.php`
 - `docker/entrypoint.sh`, `docker/mysql-init.sh`, `docker/router.php`, `compose.yaml`
 - `assets/styles/app.css`, `assets/fonts/`, `templates/`
+- `docs/screenshots/` — captures desktop et mobile (1280 px et 390 px)
 - `docs/MODELE.md`, `docs/DESIGN.md`, `docs/DECISIONS.md`, `docs/PARCOURS.md`, `INSTALL.md`, `README.md`, `AGENTS.md`
