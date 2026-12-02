@@ -38,7 +38,19 @@ Le point d'entrée du conteneur `app` :
 3. applique les migrations Doctrine (`RUN_MIGRATIONS=1`) ;
 4. prépare la base de test `mediatheque_test` (même migration) ;
 5. charge les fixtures de démonstration sur les deux bases (`LOAD_FIXTURES=1`) ;
-6. lance le serveur PHP intégré sur `0.0.0.0:8000`.
+6. en mode `prod`, vide et reconstruit les caches puis compile les assets AssetMapper ;
+7. lance le serveur PHP intégré sur `0.0.0.0:8000`.
+
+L'application démarre en **production** par défaut : pas de barre de debug, pages d'erreur
+françaises, assets servis comme fichiers statiques. Pour développer :
+
+```bash
+MEDIATHEQUE_ENV=dev MEDIATHEQUE_DEBUG=1 docker compose up -d
+```
+
+Dans ce mode, les templates sont relus à chaque requête ; en production, un changement de
+template ou de configuration exige `docker compose restart app` (ou
+`docker compose exec app php bin/console cache:clear`).
 
 La création de `mediatheque_test` et les droits de l'utilisateur applicatif sont assurés par
 `docker/mysql-init.sh`, exécuté par MySQL **uniquement sur un volume vierge**.
@@ -137,5 +149,7 @@ docker compose exec app php bin/console doctrine:fixtures:load -n --env=test
 
 ## 8. Variables d'environnement
 
-Voir `.env.example` : `APP_PORT`, `APP_ENV`, `APP_SECRET`, `MYSQL_DATABASE`, `MYSQL_USER`,
-`MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `RUN_MIGRATIONS`, `LOAD_FIXTURES`.
+Voir `.env.example` : `APP_PORT`, `APP_SECRET`, `MYSQL_DATABASE`, `MYSQL_USER`,
+`MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `RUN_MIGRATIONS`, `LOAD_FIXTURES`, et pour le
+conteneur `MEDIATHEQUE_ENV` (`prod` par défaut) et `MEDIATHEQUE_DEBUG` (`0` par défaut).
+`APP_ENV`/`APP_DEBUG` du fichier `.env` ne concernent que la console Symfony.

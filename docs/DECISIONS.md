@@ -394,3 +394,27 @@ le gabarit maison.
 feuille de style d'environ 700 lignes qui surcharge Bootstrap. Aucune dépendance JavaScript
 n'est ajoutée : le menu mobile tient en dix lignes de script. Les captures ne font pas partie
 du dépôt ; elles se refont avec `chromium --headless --screenshot`.
+
+## 18. 2026-12-02 — La démonstration tourne en production, pas en développement
+
+**Contexte.** Le conteneur démarrait en `APP_ENV=dev` : la barre de debug Symfony s'affichait
+au bas de chaque page, les assets étaient servis à la volée et les erreurs passaient par la
+page d'exception de développement. Difficile de présenter cela comme un produit fini.
+
+**Décision.** `docker compose up` sert désormais l'application en **production** :
+
+- l'entrypoint vide et reconstruit les caches (`cache:clear --no-warmup`, `cache:warmup`) puis
+  compile les assets (`asset-map:compile`) ;
+- `MEDIATHEQUE_ENV=dev MEDIATHEQUE_DEBUG=1` bascule en développement pour le rechargement des
+  templates et la barre de debug ;
+- les variables du conteneur portent un nom distinct (`MEDIATHEQUE_*`) parce que Docker Compose
+  lit le fichier `.env` du projet : `APP_ENV=dev` y est défini pour la console, et
+  `${APP_ENV:-prod}` aurait donc toujours valu `dev` ;
+- le serveur intégré est lancé avec `-d variables_order=EGPCS`, sans quoi il n'expose pas
+  `APP_DEBUG` dans `$_SERVER` et le runtime Symfony repasse en mode debug ;
+- PHPUnit force `APP_ENV=test` **et** `APP_DEBUG=1`, indépendamment de l'environnement servi.
+
+**Conséquences.** La page d'accueil, le catalogue et le back-office s'affichent sans barre de
+debug, avec les polices et les pages d'erreur maison. En production, toute modification de
+template exige un redémarrage du conteneur (`docker compose restart app`) ; c'est documenté
+dans `README.md` et `INSTALL.md`. Le mode développement reste disponible en une variable.

@@ -29,6 +29,16 @@ Au premier démarrage, l'entrypoint attend MySQL, applique la migration sur `med
 prépare `mediatheque_test` (même migration + fixtures), puis charge les fixtures si la table
 `site` est vide. Un second `docker compose up` ne recharge rien.
 
+Le conteneur sert l'application en **production** : caches et assets compilés, pages d'erreur
+françaises, pas de barre de debug. Pour développer avec le rechargement des templates :
+
+```bash
+MEDIATHEQUE_ENV=dev MEDIATHEQUE_DEBUG=1 docker compose up -d
+```
+
+En production, un changement de template ou de configuration demande
+`docker compose restart app`.
+
 ### Comptes de démonstration
 
 | Compte | Mot de passe | Rôle |

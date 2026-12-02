@@ -8,8 +8,10 @@ services:
     container_name: mediatheque_app
     working_dir: /app
     environment:
-      APP_ENV: ${APP_ENV:-dev}
-      APP_DEBUG: ${APP_DEBUG:-1}
+      # Variables distinctes de celles de Symfony : le fichier .env du projet
+      # fixe APP_ENV=dev pour la console, et Docker Compose l'aurait reprise.
+      APP_ENV: ${MEDIATHEQUE_ENV:-prod}
+      APP_DEBUG: ${MEDIATHEQUE_DEBUG:-0}
       APP_SECRET: ${APP_SECRET:-change-me-in-env-local}
       DATABASE_URL: "mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-app}@db:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.4&charset=utf8mb4"
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}

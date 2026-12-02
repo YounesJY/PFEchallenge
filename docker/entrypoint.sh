@@ -59,4 +59,15 @@ if [ -f bin/console ]; then
     fi
 fi
 
-exec php -S 0.0.0.0:8000 -t /app/public /usr/local/share/php-router.php
+# En production, on compile une fois pour toutes : caches Twig/Doctrine et
+# assets AssetMapper (servis ensuite comme fichiers statiques par le routeur).
+if [ "${APP_ENV:-dev}" = "prod" ]; then
+    echo "[entrypoint] compilation de la production..."
+    php bin/console cache:clear --no-warmup --no-interaction >/dev/null 2>&1 || true
+    php bin/console cache:warmup --no-interaction || echo "[entrypoint] warmup skipped" >&2
+    php bin/console asset-map:compile --no-interaction || echo "[entrypoint] asset-map skipped" >&2
+fi
+
+# variables_order=EGPCS : le serveur intégré n'expose pas les variables
+# d'environnement dans $_SERVER, or le runtime Symfony y lit APP_DEBUG.
+exec php -d variables_order=EGPCS -S 0.0.0.0:8000 -t /app/public /usr/local/share/php-router.php

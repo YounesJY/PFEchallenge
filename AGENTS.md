@@ -46,7 +46,8 @@ Status: levels 1–5 shipped; see `docs/HANDOFF.md` for the verified state and t
 ## 5. Commands
 
 - First run: `sudo apt install docker-compose` then `docker compose version` (host has no Compose by default).
-- Start stack: `docker compose up -d --build`; logs: `docker compose logs -f app`; shell: `docker compose exec app sh`.
+- Start stack: `docker compose up -d --build` (serves **prod**: compiled assets, error pages, no debug toolbar). Development mode: `MEDIATHEQUE_ENV=dev MEDIATHEQUE_DEBUG=1 docker compose up -d`. Logs: `docker compose logs -f app`; shell: `docker compose exec app sh`.
+- After editing templates/config in prod mode: `docker compose restart app` (the entrypoint clears and warms the cache, then compiles AssetMapper).
 - Symfony console: `docker compose exec app php bin/console <cmd>`
 - Migrations & fixtures: `docker compose exec app php bin/console doctrine:migrations:migrate -n` & `doctrine:fixtures:load -n`
 - Schema & lint checks: `docker compose exec app php bin/console doctrine:schema:validate` & `lint:twig templates/`
