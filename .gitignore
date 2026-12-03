@@ -26,3 +26,6 @@
 .DS_Store
 *.log
 *.zip
+
+# Impeccable (local design hooks / consent)
+/.impeccable/
